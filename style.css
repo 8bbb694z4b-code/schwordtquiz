@@ -129,3 +129,4 @@ button { font: inherit; cursor: pointer; border: 0; }
 .diag-title { margin-top: 14px !important; }
 .version { text-align: center; color: var(--muted); font-size: 12px; }
 .dialog-list .big-btn:disabled { opacity: .45; }
+.home-version { color: #7fa3ad; margin-top: 18px; }

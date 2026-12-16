@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 4 · 2026-12-16';
+const APP_VERSION = 'Version 5 · 2026-12-16';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -515,11 +515,17 @@ $('#btn-manual').addEventListener('click', () => {
 /* ---------- Start ---------- */
 (async function init() {
   ['sq.device', 'sq.lastDevice'].forEach((k) => localStorage.removeItem(k)); // gamla automatiska enhetsval
-  $('#app-version').textContent = APP_VERSION;
+  document.querySelectorAll('.app-version').forEach((el) => { el.textContent = APP_VERSION; });
   await handleRedirect();
   renderHome();
   initWebPlayer();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update()).catch(() => {});
+    // Ladda om en gång när en ny version tagit över
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!reloaded) { reloaded = true; location.reload(); }
+    });
   }
 })();

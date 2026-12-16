@@ -12,9 +12,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
 
@@ -32,6 +32,7 @@
     <button id="btn-play" class="big-btn primary">▶︎&nbsp; Spela låt</button>
     <button class="big-btn secondary" data-go="rules">Regler</button>
     <p id="home-status" class="status"></p>
+    <p class="version app-version home-version"></p>
   </div>
 </section>
 
@@ -181,7 +182,7 @@
       <input id="manual-url" type="text" placeholder="https://open.spotify.com/track/…" autocapitalize="off" spellcheck="false">
       <div class="btn-row"><button class="small-btn" id="btn-manual">Spela länk</button></div>
     </div>
-    <p id="app-version" class="version"></p>
+    <p class="version app-version"></p>
   </div>
 </section>
 
