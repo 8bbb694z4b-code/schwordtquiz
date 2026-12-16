@@ -20,19 +20,19 @@
 - Spelkort (QR-sidan på ena sidan, facit på andra).
 - Appen SchwordtQuiz.
 - Gärna en högtalare kopplad till Spotify.
-- OBS! Välj högtalare i Connect under Bluetooth och Airplay
+- OBS! Välj högtalare i Spotify Connect under Bluetooth och Airplay
 
 ## Förberedelser
 
 1. Lägg korten i en hög med **QR-sidan uppåt**.
-2. Varje spelare drar ett kort och lägger det framför sig med **årtalet uppåt**. Det är starten på ens tidslinje.
+2. Varje spelare/lag drar ett kort och lägger det framför sig med **årtalet uppåt**. Det är starten på din tidslinje.
 
 ## Så går en tur
 
 1. **Dra** översta kortet utan att titta på baksidan.
-2. **Skanna** tryck på *Spela låt* och håll kortets QR-kod framför kameran.
+2. **Skanna**: Tryck på *Spela låt* och håll kortets QR-kod framför kameran.
 3. **Placera** kortet i din tidslinje där du tror att låten hör hemma: före det äldsta kortet, efter det nyaste eller mellan två kort.
-4. **Invänta** dina motspelare har 5 sekunder på sig att välja via Grand Slam-kort där Artist, låt och år behöver vara korrekt (förutsätter att du lagt kortet fel)
+4. **Invänta**: Dina motspelare har 5 sekunder på sig att utmana dig/ditt lag. Vid utmaning behöver artist, låt och år behöver vara korrekt (och det förutsätter att du/ditt lag lagt kortet fel)
 5. **Vänd** kortet. Stämmer ordningen får du behålla det i tidslinjen. Annars läggs det åt sidan.
 
 > Vid samma årtal på kortet som ett spelkort du har framför dig gäller att du måste pricka rätt år, d.v.s. lägga kortet ovanpå befintlig kort med samma år. Detta quiz är trots allt ingen dagisversion.
@@ -50,7 +50,7 @@ Alla börjar med **3 kort** och betalar enligt nedan.
 - **Utmana SmartAss (1):** En drygare version av Grand Slam där du även behöver ange ett studioalbum som låten finns med på (inga Greatest Hits). Vid rätt svar får du behålla ditt SmartAss-kort, men vid fel svar får det utmanade laget välja valfritt spelkort som du blir av med.
 
 ## Varianter
-- **Proffs:** Vid utmaning, Grand Slam eller SmartAss, behöver du utöver artist och låt även ange på årtalet korrekt år för att vinna kortet.
+- **Beginner:** Vid utmaning, Grand Slam eller SmartAss, så räcker det med att du kan placera kortet rätt hos motståndarlaget. Du behöver ange rätt artist och låt (men slipper specifika årtalet).
 
 ## Bra att veta
 
