@@ -49,6 +49,17 @@ Sonos-högtalare kan inte styras av andra appar via Spotify. Därför spelar Sch
 
 Vanliga Spotify Connect-enheter (datorer, tv-apparater och andra högtalare än Sonos) kan SchwordtQuiz styra direkt. Låt i så fall valet under ⚙︎ stå på *Samma som vald i Spotify Connect*.
 
+## Ändra reglerna
+
+Reglerna som visas under **Regler** i appen ligger i filen [`regler.md`](regler.md).
+
+1. Gå till https://github.com/8bbb694z4b-code/schwordtquiz/blob/main/regler.md och logga in.
+2. Klicka på pennan (**Edit this file**). Det går även från mobilen.
+3. Ändra texten. Högst upp i filen står hur rubriker, listor och fet stil skrivs.
+4. Klicka på **Commit changes…** och sedan **Commit changes** igen.
+
+Efter några minuter visar appen de nya reglerna. Öppna Regler igen för att se dem.
+
 ## Tips och felsökning
 
 | Problem | Lösning |
@@ -76,6 +87,7 @@ python3 -m http.server 8000 --bind 127.0.0.1
 | Fil | Innehåll |
 |---|---|
 | `index.html` | Skärmarna: start, skanna, spelar, regler och inställningar |
+| `regler.md` | Texten som visas under Regler |
 | `app.js` | QR-läsning, Spotify-inloggning (PKCE) och uppspelning |
 | `style.css` | Utseende i samma färger som spelkorten |
 | `manifest.webmanifest`, `sw.js`, `icon*` | Gör att appen kan installeras på hemskärmen |

@@ -12,9 +12,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="app.js?v=7" defer></script>
+  <script src="app.js?v=8" defer></script>
 </head>
 <body>
 
@@ -75,60 +75,8 @@
     <button class="icon-btn" data-go="home" aria-label="Tillbaka">‹</button>
     <h1>Regler</h1>
   </header>
-  <article class="rules">
-    <p class="lead">Lyssna på låten, gissa när den kom ut och bygg den längsta tidslinjen. Först till <strong>10 kort</strong> vinner!</p>
-
-    <h3>Det här behövs</h3>
-    <ul>
-      <li>Spelkorten (QR-sidan på ena sidan, facit på andra).</li>
-      <li>En telefon med SchwordtQuiz och ett Spotify Premium-konto.</li>
-      <li>Gärna en högtalare kopplad till Spotify.</li>
-      <li>Valfritt: polletter, högst 5 per spelare (mynt, knappar eller godis).</li>
-    </ul>
-
-    <h3>Förberedelser</h3>
-    <ol>
-      <li>Blanda korten och lägg dem i en hög med <strong>QR-sidan uppåt</strong>.</li>
-      <li>Varje spelare drar ett kort och lägger det framför sig med <strong>årtalet uppåt</strong>. Det är starten på ens tidslinje.</li>
-      <li>Den som senast sjöng i duschen börjar. Sedan går turen medsols.</li>
-    </ol>
-
-    <h3>Så går en tur</h3>
-    <ol>
-      <li><strong>Dra</strong> översta kortet utan att titta på baksidan.</li>
-      <li><strong>Skanna</strong>: tryck på <em>Spela låt</em> och håll kortets QR-kod framför kameran. Låten börjar spela, men ingen ser vad det är.</li>
-      <li><strong>Placera</strong> kortet i din tidslinje där du tror att låten hör hemma: före det äldsta kortet, efter det nyaste eller mellan två kort.</li>
-      <li><strong>Vänd</strong> kortet. Stämmer ordningen får du behålla det i tidslinjen. Annars läggs det åt sidan.</li>
-    </ol>
-    <p class="note">Samma årtal som ett grannkort räknas som rätt. Korten behöver inte ligga exakt i ordning, bara på rätt plats i förhållande till varandra.</p>
-
-    <h3>Vinst</h3>
-    <p>Den som först har <strong>10 kort</strong> rätt placerade i sin tidslinje vinner. Låt rundan spelas klart så att alla får lika många turer. Blir det lika vinner den som har flest polletter kvar.</p>
-
-    <h3>Schwordt-polletter (valfritt)</h3>
-    <p>Alla börjar med <strong>2 polletter</strong> och kan ha högst 5.</p>
-    <ul>
-      <li><strong>Tjäna:</strong> Säger du både artist och låttitel innan kortet vänds får du 1 pollett.</li>
-      <li><strong>Hoppa över (1):</strong> Gillar du inte låten lägger du kortet åt sidan och drar ett nytt.</li>
-      <li><strong>Utmana (1):</strong> Tror du att en annan spelare placerat fel? Lägg en pollett och peka ut var <em>du</em> tror att kortet ska ligga i hens tidslinje. Har du rätt och hen fel tar du kortet till din egen tidslinje.</li>
-      <li><strong>Köp (3):</strong> Byt 3 polletter mot översta kortet från högen. Lägg det med årtalet uppåt direkt i din tidslinje.</li>
-    </ul>
-
-    <h3>Varianter</h3>
-    <ul>
-      <li><strong>Lagspel:</strong> Spela i lag om 2–3. Laget diskuterar fram placeringen tillsammans.</li>
-      <li><strong>Snabbspel:</strong> Först till 5 kort.</li>
-      <li><strong>Expert:</strong> Du får bara behålla kortet om du även nämner rätt årtal ±2 år.</li>
-      <li><strong>Proffs:</strong> Du måste också säga artist och låt för att behålla kortet.</li>
-      <li><strong>Tillsammans:</strong> Alla bygger en gemensam tidslinje. Hur många kort klarar ni innan ni gjort 3 fel?</li>
-    </ul>
-
-    <h3>Bra att veta</h3>
-    <ul>
-      <li>Ha <strong>SchwordtQuiz öppen</strong> medan låten spelas. Spotify visar låtnamnet på låsskärmen och i notiser, så lägg telefonen med skärmen nedåt eller låt QR-läsaren ligga hos spelledaren.</li>
-      <li>Spela upp via en högtalare så hör alla bättre. För Sonos: välj iPhone i SchwordtQuiz och skicka ljudet till Sonos med AirPlay från Kontrollcenter.</li>
-      <li>Under <em>Inställningar</em> kan du låta låten stoppas automatiskt efter 30–90 sekunder.</li>
-    </ul>
+  <article class="rules" id="rules-content">
+    <p class="lead">Hämtar reglerna …</p>
   </article>
 </section>
 

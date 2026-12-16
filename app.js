@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 7 · 2026-12-16';
+const APP_VERSION = 'Version 8 · 2026-12-16';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -18,6 +18,50 @@ function show(name) {
   if (name !== 'scan') stopCamera();
   if (name === 'settings') renderSettings();
   if (name === 'home') renderHome();
+  if (name === 'rules') loadRules();
+}
+
+/* ---------- Regler ----------
+   Reglerna ligger i regler.md så att de kan redigeras på GitHub utan att
+   röra koden. Här görs en enkel omvandling av markdown till HTML. */
+async function loadRules() {
+  const el = $('#rules-content');
+  try {
+    const r = await fetch('regler.md', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    el.innerHTML = renderMarkdown(await r.text());
+    const first = el.querySelector('p');
+    if (first && first === el.firstElementChild) first.classList.add('lead');
+  } catch {
+    if (!el.dataset.loaded) el.innerHTML = '<p class="lead">Kunde inte hämta reglerna. Kontrollera uppkopplingen och försök igen.</p>';
+    return;
+  }
+  el.dataset.loaded = '1';
+}
+
+function renderMarkdown(md) {
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (t) => esc(t)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>');
+  const out = [];
+  let list = null;
+  let para = [];
+  const flushPara = () => { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } };
+  const closeList = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  const openList = (tag) => { if (list !== tag) { closeList(); out.push('<' + tag + '>'); list = tag; } };
+  for (const raw of md.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+    const line = raw.trim();
+    let m;
+    if (!line) { flushPara(); closeList(); }
+    else if ((m = line.match(/^#{1,6}\s+(.*)/))) { flushPara(); closeList(); out.push('<h3>' + inline(m[1]) + '</h3>'); }
+    else if ((m = line.match(/^[-•]\s+(.*)/) || line.match(/^\*\s+(.*)/))) { flushPara(); openList('ul'); out.push('<li>' + inline(m[1]) + '</li>'); }
+    else if ((m = line.match(/^\d+[.)]\s+(.*)/))) { flushPara(); openList('ol'); out.push('<li>' + inline(m[1]) + '</li>'); }
+    else if ((m = line.match(/^>\s?(.*)/))) { flushPara(); closeList(); out.push('<p class="note">' + inline(m[1]) + '</p>'); }
+    else { closeList(); para.push(line); }
+  }
+  flushPara(); closeList();
+  return out.join('\n');
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.dataset.go)));
 
