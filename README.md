@@ -34,7 +34,7 @@ Ingen ser alltså artist eller titel. Appen fungerar på iPhone, Android och dat
 
 ### 3. Koppla ihop
 1. Öppna appens adress i Safari eller Chrome på telefonen.
-2. Tryck på ⚙︎ och klistra in Client ID. Kontrollera att Redirect URI som visas stämmer med den du angav hos Spotify.
+2. Tryck på ⚙︎. Client ID `8f442eb53d884a2e85093434bb205b57` är redan ifyllt. Kontrollera att Redirect URI som visas stämmer med den du angav hos Spotify.
 3. Tryck på **Logga in med Spotify** och godkänn.
 4. **Lägg till på hemskärmen**: i Safari via Dela → *Lägg till på hemskärmen*, i Chrome via menyn → *Installera app*.
 

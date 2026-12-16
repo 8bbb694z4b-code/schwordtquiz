@@ -12,9 +12,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </head>
 <body>
 
@@ -89,8 +89,8 @@
   <div class="settings">
     <div class="card">
       <h3>1. Spotify-koppling</h3>
-      <label for="client-id">Client ID (från developer.spotify.com)</label>
-      <input id="client-id" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="t.ex. 3f2a…">
+      <label for="client-id">Client ID (redan ifyllt, ändra bara om du har en egen Spotify-app)</label>
+      <input id="client-id" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="8f442eb53d884a2e85093434bb205b57">
       <label>Redirect URI. Lägg in exakt denna i din Spotify-app:</label>
       <div class="copy-row"><code id="redirect-uri"></code><button class="small-btn" id="btn-copy-uri">Kopiera</button></div>
       <p id="auth-status" class="status"></p>

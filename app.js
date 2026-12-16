@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 9 · 2026-12-16';
+const APP_VERSION = 'Version 10 · 2026-12-16';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -11,6 +11,11 @@ const LS = {
   device: 'sq.deviceManual', autostop: 'sq.autostop', randomStart: 'sq.randomStart',
 };
 const $ = (s) => document.querySelector(s);
+
+// SchwordtQuiz-appens Client ID hos Spotify. Det är inte hemligt (inloggningen
+// använder PKCE utan lösenord), så det kan ligga i koden och fyllas i automatiskt.
+const DEFAULT_CLIENT_ID = '8f442eb53d884a2e85093434bb205b57';
+if (!localStorage.getItem(LS.clientId)) localStorage.setItem(LS.clientId, DEFAULT_CLIENT_ID);
 
 /* ---------- Navigering ---------- */
 function show(name) {
@@ -585,8 +590,8 @@ async function refreshDevices() {
 }
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-$('#client-id').addEventListener('change', (e) => localStorage.setItem(LS.clientId, e.target.value.trim()));
-$('#btn-login').addEventListener('click', () => { localStorage.setItem(LS.clientId, $('#client-id').value.trim()); login(); });
+$('#client-id').addEventListener('change', (e) => localStorage.setItem(LS.clientId, e.target.value.trim() || DEFAULT_CLIENT_ID));
+$('#btn-login').addEventListener('click', () => { localStorage.setItem(LS.clientId, $('#client-id').value.trim() || DEFAULT_CLIENT_ID); login(); });
 $('#btn-logout').addEventListener('click', () => { localStorage.removeItem(LS.tokens); localStorage.removeItem(LS.device); renderSettings(); toast('Utloggad.'); });
 $('#btn-copy-uri').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(redirectUri()); toast('Kopierad!'); } catch { toast('Markera och kopiera texten manuellt.'); }
