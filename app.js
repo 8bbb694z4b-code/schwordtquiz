@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 8 · 2026-12-16';
+const APP_VERSION = 'Version 9 · 2026-12-16';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -162,16 +162,33 @@ async function listDevices() {
 }
 
 /* Välj enhet i den här ordningen:
-   1. En enhet som spelaren uttryckligen valt under Inställningar.
-   2. Den enhet som är vald i Spotify Connect just nu (den aktiva).
-   3. Den enhet som spelaren valde i listan tidigare under samma spelomgång.
-   4. Annars får spelaren välja i en lista. Appen gissar aldrig. */
+   1. Inställningen "Alltid den här telefonen": telefonens Spotify. Har iOS
+      sövt Spotify väcker vi den (Spotify öppnas en kort stund).
+   2. En annan enhet som spelaren uttryckligen valt under Inställningar.
+   3. Den enhet som är vald i Spotify Connect just nu (den aktiva).
+   4. Den enhet som spelaren valde i listan tidigare under samma spelomgång.
+   5. Annars får spelaren välja i en lista. Appen gissar aldrig. */
+const PHONE = '__phone__';
+const WAKE = '__wake__';
 let sessionDevice = null;
+let preferPhone = false;     // sätts när spelaren väckt Spotify på telefonen
+let pendingWakeTrack = null; // låten som ska spelas när spelaren kommer tillbaka
+
+const findPhone = (devices) => {
+  const phones = devices.filter((d) => d.type === 'Smartphone' && !d.is_restricted);
+  return phones.find((d) => d.is_active) || phones[0] || null;
+};
+
 async function pickDevice() {
   const devices = await listDevices();
   const usable = (id) => devices.some((d) => d.id === id && !d.is_restricted);
   const manual = localStorage.getItem(LS.device);
-  if (manual && usable(manual)) return manual;
+  const phone = findPhone(devices);
+  if (manual === PHONE || preferPhone) {
+    if (phone) return phone.id;
+    if (manual === PHONE) return isMobile ? WAKE : askDevice(devices);
+  }
+  if (manual && manual !== PHONE && usable(manual)) return manual;
   const active = devices.find((d) => d.is_active);
   if (active && !active.is_restricted) return active.id;
   if (active && active.is_restricted) {
@@ -182,9 +199,9 @@ async function pickDevice() {
     if (st?.device?.id && usable(st.device.id)) return st.device.id;
   }
   if (sessionDevice && usable(sessionDevice)) return sessionDevice;
-  if (!devices.length) return null;
+  if (!devices.length && !isMobile) return null;
   const chosen = await askDevice(devices);
-  if (chosen) sessionDevice = chosen;
+  if (chosen && chosen !== WAKE) sessionDevice = chosen;
   return chosen;
 }
 
@@ -193,9 +210,16 @@ function askDevice(devices) {
     const dlg = $('#device-dialog');
     const list = $('#device-dialog-list');
     list.innerHTML = '';
+    if (isMobile && !findPhone(devices)) {
+      const w = document.createElement('button');
+      w.className = 'big-btn wake';
+      w.innerHTML = '📱 Den här telefonen<small>Spotify har somnat. Den öppnas kort, och sedan går du tillbaka hit.</small>';
+      w.onclick = () => { dlg.hidden = true; resolve(WAKE); };
+      list.appendChild(w);
+    }
     devices.forEach((d) => {
       const b = document.createElement('button');
-      b.className = 'big-btn secondary';
+      b.className = 'big-btn device';
       b.textContent = deviceIcon(d.type) + ' ' + d.name + (d.is_restricted ? ' (kan inte styras)' : '');
       b.disabled = !!d.is_restricted;
       b.onclick = () => { dlg.hidden = true; resolve(d.id); };
@@ -205,6 +229,26 @@ function askDevice(devices) {
     dlg.hidden = false;
   });
 }
+
+/* Väck Spotify på telefonen: iOS stänger av Spotify i bakgrunden efter en
+   stund, och då syns telefonen inte för SchwordtQuiz. Att öppna Spotify
+   väcker den. När spelaren kommer tillbaka startar låten automatiskt. */
+function wakeSpotify(trackId) {
+  pendingWakeTrack = trackId;
+  preferPhone = true;
+  setPlayingUI(false, 'Öppnar Spotify …');
+  $('#device-line').textContent = 'Gå tillbaka till SchwordtQuiz när Spotify har öppnats. Låten startar då automatiskt.';
+  $('#device-line').classList.remove('warn');
+  location.href = 'spotify:';
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !pendingWakeTrack) return;
+  const t = pendingWakeTrack;
+  pendingWakeTrack = null;
+  setPlayingUI(false, 'Startar …');
+  setTimeout(() => startSong(t), 1200); // ge Spotify en stund att anmäla sig
+});
+
 const deviceIcon = (t) => ({ Smartphone: '📱', Computer: '💻', Speaker: '🔊', TV: '📺', AVR: '🔊', CastAudio: '🔊', Tablet: '📱' }[t] || '🎵');
 
 /* ---------- Uppspelning ---------- */
@@ -221,6 +265,7 @@ function parseTrackId(text) {
 
 async function playTrack(id) {
   const deviceId = await pickDevice();
+  if (deviceId === WAKE) throw Object.assign(new Error('wake'), { wake: true });
   if (!deviceId) {
     throw new Error('Ingen Spotify-enhet vald. Öppna Spotify, välj högtalare under Spotify Connect, spela och pausa en låt och försök igen.');
   }
@@ -321,6 +366,7 @@ async function startSong(id) {
     if (v.state?.device?.id) currentDevice = v.state.device.id;
     if (!v.ok) { setPlayingUI(false, 'Inget ljud från Spotify'); elapsed = 0; renderTimer(); }
   } catch (e) {
+    if (e.wake) { wakeSpotify(id); return; }
     setPlayingUI(false, 'Kunde inte spela');
     toast(friendlyError(e), true, 6000);
     if (e.needLogin) show('settings');
@@ -523,9 +569,10 @@ async function refreshDevices() {
   const saved = localStorage.getItem(LS.device) || '';
   try {
     const devices = await listDevices();
-    sel.innerHTML = '<option value="">Samma som vald i Spotify Connect (rekommenderas)</option>' +
+    sel.innerHTML = '<option value="">Samma som vald i Spotify Connect</option>' +
+      (isMobile ? `<option value="${PHONE}">📱 Alltid den här telefonen (bäst med AirPlay)</option>` : '') +
       devices.map((d) => `<option value="${d.id}">${escapeHtml(d.name)} (${d.is_active ? 'vald i Spotify nu' : d.type})</option>`).join('');
-    sel.value = devices.some((d) => d.id === saved) ? saved : '';
+    sel.value = (saved === PHONE && isMobile) || devices.some((d) => d.id === saved) ? saved : '';
     if (!devices.length) toast('Inga enheter hittades. Öppna Spotify på enheten och försök igen.', true, 5000);
     const st = await api('GET', '/me/player').catch(() => null);
     $('#device-diag').innerHTML = devices.length

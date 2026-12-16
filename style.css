@@ -132,3 +132,6 @@ button { font: inherit; cursor: pointer; border: 0; }
 .dialog-list .big-btn:disabled { opacity: .45; }
 .home-version { color: var(--peach); margin-top: 18px; }
 .dialog-box .tip { background: #fbe6d8; border-left: 4px solid var(--bg); padding: 8px 10px; border-radius: 6px; color: var(--ink); font-size: 14px; }
+.dialog-list .big-btn.device { color: var(--ink); }
+.dialog-list .big-btn.wake { background: var(--rust); color: var(--cream); border: 0; display: flex; flex-direction: column; gap: 4px; }
+.dialog-list .big-btn.wake small { font-size: 14px; font-weight: 500; color: var(--peach); }
