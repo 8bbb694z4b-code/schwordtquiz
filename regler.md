@@ -17,46 +17,40 @@
 
 ## Det här behövs
 
-- Spelkorten (QR-sidan på ena sidan, facit på andra).
-- En telefon med SchwordtQuiz och ett Spotify Premium-konto.
+- Spelkort (QR-sidan på ena sidan, facit på andra).
+- Appen SchwordtQuiz.
 - Gärna en högtalare kopplad till Spotify.
-- Valfritt: polletter, högst 5 per spelare (mynt, knappar eller godis).
+- OBS! Välj högtalare i Connect under Bluetooth och Airplay
 
 ## Förberedelser
 
-1. Blanda korten och lägg dem i en hög med **QR-sidan uppåt**.
+1. Lägg korten i en hög med **QR-sidan uppåt**.
 2. Varje spelare drar ett kort och lägger det framför sig med **årtalet uppåt**. Det är starten på ens tidslinje.
-3. Den som senast sjöng i duschen börjar. Sedan går turen medsols.
 
 ## Så går en tur
 
 1. **Dra** översta kortet utan att titta på baksidan.
-2. **Skanna**: tryck på *Spela låt* och håll kortets QR-kod framför kameran. Låten börjar spela, men ingen ser vad det är.
+2. **Skanna** tryck på *Spela låt* och håll kortets QR-kod framför kameran.
 3. **Placera** kortet i din tidslinje där du tror att låten hör hemma: före det äldsta kortet, efter det nyaste eller mellan två kort.
-4. **Vänd** kortet. Stämmer ordningen får du behålla det i tidslinjen. Annars läggs det åt sidan.
+4. **Invänta** dina motspelare har 5 sekunder på sig att välja via Grand Slam-kort där Artist, låt och år behöver vara korrekt (förutsätter att du lagt kortet fel)
+5. **Vänd** kortet. Stämmer ordningen får du behålla det i tidslinjen. Annars läggs det åt sidan.
 
-> Samma årtal som ett grannkort räknas som rätt. Korten behöver inte ligga exakt i ordning, bara på rätt plats i förhållande till varandra.
+> Vid samma årtal på kortet som ett spelkort du har framför dig gäller att du måste pricka rätt år, d.v.s. lägga kortet ovanpå befintlig kort med samma år. Detta quiz är trots allt ingen dagisversion.
 
 ## Vinst
 
 Den som först har **10 kort** rätt placerade i sin tidslinje vinner. Låt rundan spelas klart så att alla får lika många turer. Blir det lika vinner den som har flest polletter kvar.
 
-## Schwordt-polletter (valfritt)
+## Grand Slam / SmartAss-kort
 
-Alla börjar med **2 polletter** och kan ha högst 5.
+Alla börjar med **3 kort** och betalar enligt nedan.
 
-- **Tjäna:** Säger du både artist och låttitel innan kortet vänds får du 1 pollett.
-- **Hoppa över (1):** Gillar du inte låten lägger du kortet åt sidan och drar ett nytt.
-- **Utmana (1):** Tror du att en annan spelare placerat fel? Lägg en pollett och peka ut var *du* tror att kortet ska ligga i hens tidslinje. Har du rätt och hen fel tar du kortet till din egen tidslinje.
-- **Köp (3):** Byt 3 polletter mot översta kortet från högen. Lägg det med årtalet uppåt direkt i din tidslinje.
+- **Hoppa över (2):** Gillar du inte låten lägger du kortet åt sidan och drar ett nytt.
+- **Utmana Grand Slam (1):** Tror du att en annan spelare placerat kortet fel? Lägg ett kort och peka ut var *du* tror att kortet ska ligga i motspelarens tidslinje och du behöver även ange korrekt artist och låt. Har du rätt och motspelaren fel tar du kortet till din egen tidslinje.
+- **Utmana SmartAss (1):** En drygare version av Grand Slam där du även behöver ange ett studioalbum som låten finns med på (inga Greatest Hits). Vid rätt svar får du behålla ditt SmartAss-kort, men vid fel svar får det utmanade laget välja valfritt spelkort som du blir av med.
 
 ## Varianter
-
-- **Lagspel:** Spela i lag om 2–3. Laget diskuterar fram placeringen tillsammans.
-- **Snabbspel:** Först till 5 kort.
-- **Expert:** Du får bara behålla kortet om du även nämner rätt årtal ±2 år.
-- **Proffs:** Du måste också säga artist och låt för att behålla kortet.
-- **Tillsammans:** Alla bygger en gemensam tidslinje. Hur många kort klarar ni innan ni gjort 3 fel?
+- **Proffs:** Vid utmaning, Grand Slam eller SmartAss, behöver du utöver artist och låt även ange på årtalet korrekt år för att vinna kortet.
 
 ## Bra att veta
 
