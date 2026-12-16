@@ -1,0 +1,427 @@
+/* SchwordtQuiz – skannar QR-koder på spelkort och spelar låten via Spotify
+   utan att visa artist eller titel. Uppspelning sker via Spotify Web API
+   (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
+'use strict';
+
+const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
+const LS = {
+  clientId: 'sq.clientId', tokens: 'sq.tokens', verifier: 'sq.verifier',
+  device: 'sq.device', autostop: 'sq.autostop', randomStart: 'sq.randomStart',
+};
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Navigering ---------- */
+function show(name) {
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
+  if (name !== 'scan') stopCamera();
+  if (name === 'settings') renderSettings();
+  if (name === 'home') renderHome();
+}
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.dataset.go)));
+
+let toastTimer;
+function toast(msg, isError = false, ms = 3500) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+/* ---------- Spotify-inloggning (Authorization Code + PKCE) ---------- */
+function redirectUri() {
+  return location.origin + location.pathname.replace(/index\.html$/, '');
+}
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function login() {
+  const clientId = localStorage.getItem(LS.clientId);
+  if (!clientId) { toast('Fyll i Client ID först.', true); show('settings'); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  localStorage.setItem(LS.verifier, verifier);
+  const p = new URLSearchParams({
+    response_type: 'code', client_id: clientId, scope: SCOPES,
+    code_challenge_method: 'S256', code_challenge: challenge, redirect_uri: redirectUri(),
+  });
+  location.href = 'https://accounts.spotify.com/authorize?' + p;
+}
+
+async function tokenRequest(params) {
+  const r = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: localStorage.getItem(LS.clientId), ...params }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.error || 'Inloggningen misslyckades');
+  const old = getTokens() || {};
+  const tokens = {
+    access: j.access_token,
+    refresh: j.refresh_token || old.refresh,
+    expires: Date.now() + (j.expires_in - 60) * 1000,
+  };
+  localStorage.setItem(LS.tokens, JSON.stringify(tokens));
+  return tokens;
+}
+
+async function handleRedirect() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return;
+  history.replaceState(null, '', redirectUri());
+  if (q.has('error')) { toast('Spotify-inloggning avbröts.', true); return; }
+  try {
+    await tokenRequest({
+      grant_type: 'authorization_code', code: q.get('code'),
+      redirect_uri: redirectUri(), code_verifier: localStorage.getItem(LS.verifier),
+    });
+    localStorage.removeItem(LS.verifier);
+    toast('Inloggad med Spotify ✓');
+  } catch (e) { toast(e.message, true); }
+}
+
+const getTokens = () => { try { return JSON.parse(localStorage.getItem(LS.tokens)); } catch { return null; } };
+const isLoggedIn = () => !!getTokens()?.refresh;
+
+async function accessToken() {
+  const t = getTokens();
+  if (!t) throw Object.assign(new Error('Du är inte inloggad på Spotify.'), { needLogin: true });
+  if (Date.now() < t.expires) return t.access;
+  try { return (await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh })).access; }
+  catch { localStorage.removeItem(LS.tokens); throw Object.assign(new Error('Logga in på Spotify igen.'), { needLogin: true }); }
+}
+
+async function api(method, path, body) {
+  const r = await fetch('https://api.spotify.com/v1' + path, {
+    method,
+    headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 204) return null;
+  const text = await r.text();
+  let j = null; try { j = text ? JSON.parse(text) : null; } catch { /* tomt */ }
+  if (!r.ok) {
+    throw Object.assign(new Error(j?.error?.message || 'Spotify svarade ' + r.status),
+      { status: r.status, reason: j?.error?.reason });
+  }
+  return j;
+}
+
+/* ---------- Enheter ---------- */
+async function listDevices() {
+  const j = await api('GET', '/me/player/devices');
+  return j?.devices || [];
+}
+
+async function pickDevice() {
+  const saved = localStorage.getItem(LS.device);
+  const devices = await listDevices();
+  if (saved && devices.some((d) => d.id === saved)) return saved;
+  const active = devices.find((d) => d.is_active);
+  if (active) return active.id;
+  const pref = devices.find((d) => d.type === 'Smartphone') || devices.find((d) => d.id === webPlayerId) || devices[0];
+  return pref?.id || null;
+}
+
+/* ---------- Uppspelning ---------- */
+let currentTrack = null;
+let playing = false;
+let elapsed = 0;
+let tickTimer = null;
+
+function parseTrackId(text) {
+  const m = String(text).match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/|spotify:track:)([A-Za-z0-9]{22})/);
+  return m ? m[1] : null;
+}
+
+async function playTrack(id) {
+  let deviceId = await pickDevice();
+  if (!deviceId) {
+    throw new Error('Hittar ingen Spotify-enhet. Öppna Spotify på telefonen, datorn eller högtalaren och försök igen.');
+  }
+  const body = { uris: ['spotify:track:' + id], position_ms: 0 };
+  if (localStorage.getItem(LS.randomStart) === '1') {
+    try {
+      const t = await api('GET', '/tracks/' + id);
+      body.position_ms = Math.floor(t.duration_ms * (0.2 + Math.random() * 0.4));
+    } catch { /* spela från början */ }
+  }
+  try {
+    await api('PUT', '/me/player/play?device_id=' + encodeURIComponent(deviceId), body);
+  } catch (e) {
+    if (e.status === 404) { // enheten somnade – försök väcka med transfer
+      await api('PUT', '/me/player', { device_ids: [deviceId], play: false });
+      await new Promise((r) => setTimeout(r, 600));
+      await api('PUT', '/me/player/play?device_id=' + encodeURIComponent(deviceId), body);
+    } else throw e;
+  }
+  localStorage.setItem(LS.device, deviceId);
+  // Stäng av repeat så att samma låt inte loopar (ignoreras om det inte går)
+  api('PUT', '/me/player/repeat?state=off&device_id=' + encodeURIComponent(deviceId)).catch(() => {});
+}
+
+function friendlyError(e) {
+  if (e.needLogin) return e.message;
+  if (e.reason === 'PREMIUM_REQUIRED' || e.status === 403) return 'Spotify Premium krävs för att styra uppspelningen (eller så saknar kontot behörighet till appen).';
+  if (e.status === 404) return 'Spotify-enheten svarar inte. Öppna Spotify på enheten och försök igen.';
+  return e.message || 'Något gick fel.';
+}
+
+async function startSong(id) {
+  currentTrack = id;
+  show('playing');
+  setPlayingUI(false, 'Startar …');
+  try {
+    await playTrack(id);
+    elapsed = 0;
+    setPlayingUI(true);
+    startTicker();
+  } catch (e) {
+    setPlayingUI(false, 'Kunde inte spela');
+    toast(friendlyError(e), true, 6000);
+    if (e.needLogin) show('settings');
+  }
+}
+
+function setPlayingUI(isPlaying, title) {
+  playing = isPlaying;
+  $('#eq').classList.toggle('paused', !isPlaying);
+  $('#playing-title').textContent = title || (isPlaying ? 'Låten spelas …' : 'Pausad');
+  $('#btn-toggle').innerHTML = isPlaying ? '❚❚<small>Pausa</small>' : '▶︎<small>Spela</small>';
+  renderTimer();
+}
+
+function renderTimer() {
+  const s = Math.floor(elapsed);
+  $('#timer').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function startTicker() {
+  clearInterval(tickTimer);
+  let last = Date.now();
+  tickTimer = setInterval(() => {
+    const now = Date.now();
+    if (playing) {
+      elapsed += (now - last) / 1000;
+      renderTimer();
+      const limit = Number(localStorage.getItem(LS.autostop) || 0);
+      if (limit && elapsed >= limit) { pause(); toast('Tiden är ute! Placera kortet.'); }
+    }
+    last = now;
+  }, 250);
+}
+
+async function pause() {
+  setPlayingUI(false);
+  try { await api('PUT', '/me/player/pause'); } catch (e) { if (e.status !== 403) toast(friendlyError(e), true); }
+}
+async function resume() {
+  if (!currentTrack) return;
+  try {
+    const dev = localStorage.getItem(LS.device);
+    await api('PUT', '/me/player/play' + (dev ? '?device_id=' + encodeURIComponent(dev) : ''));
+    setPlayingUI(true);
+  } catch (e) { toast(friendlyError(e), true); }
+}
+async function restart() {
+  if (!currentTrack) return;
+  try {
+    const dev = localStorage.getItem(LS.device);
+    await api('PUT', '/me/player/play' + (dev ? '?device_id=' + encodeURIComponent(dev) : ''),
+      { uris: ['spotify:track:' + currentTrack], position_ms: 0 });
+    elapsed = 0;
+    setPlayingUI(true);
+  } catch (e) { toast(friendlyError(e), true); }
+}
+async function stopSong() {
+  clearInterval(tickTimer);
+  if (playing) await pause();
+  currentTrack = null;
+  elapsed = 0;
+  setPlayingUI(false, 'Stoppad');
+}
+
+$('#btn-toggle').addEventListener('click', () => (playing ? pause() : resume()));
+$('#btn-restart').addEventListener('click', restart);
+$('#btn-stop').addEventListener('click', stopSong);
+$('#btn-next').addEventListener('click', async () => { if (playing) await pause(); startScan(); });
+$('#btn-playing-home').addEventListener('click', async () => { await stopSong(); show('home'); });
+
+/* ---------- QR-läsare ---------- */
+let stream = null;
+let scanLoop = null;
+let detector = null;
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+async function startScan() {
+  if (!localStorage.getItem(LS.clientId) || !isLoggedIn()) {
+    toast('Koppla först appen till Spotify under Inställningar.', true, 5000);
+    show('settings');
+    return;
+  }
+  show('scan');
+  const video = $('#video');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+    });
+  } catch (e) {
+    toast('Kameran kunde inte startas. Tillåt kameraåtkomst för sidan.', true, 6000);
+    show('home');
+    return;
+  }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  if ('BarcodeDetector' in window && !detector) {
+    try {
+      const formats = await BarcodeDetector.getSupportedFormats();
+      if (formats.includes('qr_code')) detector = new BarcodeDetector({ formats: ['qr_code'] });
+    } catch { detector = null; }
+  }
+  let busy = false;
+  scanLoop = setInterval(async () => {
+    if (busy || !stream || video.readyState < 2) return;
+    busy = true;
+    try {
+      const text = await decodeFrame(video);
+      if (text) {
+        const id = parseTrackId(text);
+        if (id) {
+          if (navigator.vibrate) navigator.vibrate(80);
+          stopCamera();
+          startSong(id);
+        } else {
+          toast('QR-koden är ingen Spotify-låt.', true, 2000);
+        }
+      }
+    } finally { busy = false; }
+  }, 180);
+}
+
+async function decodeFrame(video) {
+  if (detector) {
+    try {
+      const codes = await detector.detect(video);
+      if (codes.length) return codes[0].rawValue;
+      return null;
+    } catch { detector = null; }
+  }
+  if (!window.jsQR) return null;
+  // Skala ner och beskär till mitten för snabbare avkodning
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const side = Math.min(vw, vh);
+  const size = Math.min(640, side);
+  canvas.width = canvas.height = size;
+  ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, size, size);
+  const img = ctx.getImageData(0, 0, size, size);
+  const code = window.jsQR(img.data, size, size, { inversionAttempts: 'dontInvert' });
+  return code ? code.data : null;
+}
+
+function stopCamera() {
+  clearInterval(scanLoop);
+  scanLoop = null;
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  const v = $('#video'); if (v) v.srcObject = null;
+}
+
+$('#btn-play').addEventListener('click', startScan);
+$('#btn-scan-cancel').addEventListener('click', () => show('home'));
+
+/* ---------- Webbläsarspelare (dator) ---------- */
+// På datorer kan själva webbläsaren bli en Spotify-enhet via Web Playback SDK.
+let webPlayerId = null;
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function initWebPlayer() {
+  if (isMobile || !isLoggedIn() || window.Spotify) return;
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    const player = new window.Spotify.Player({
+      name: 'SchwordtQuiz (den här datorn)',
+      getOAuthToken: (cb) => accessToken().then(cb).catch(() => {}),
+      volume: 0.8,
+    });
+    player.addListener('ready', ({ device_id }) => { webPlayerId = device_id; });
+    player.addListener('not_ready', () => { webPlayerId = null; });
+    player.connect();
+    document.addEventListener('click', () => player.activateElement && player.activateElement(), { once: true });
+  };
+  const s = document.createElement('script');
+  s.src = 'https://sdk.scdn.co/spotify-player.js';
+  document.head.appendChild(s);
+}
+
+/* ---------- Inställningar ---------- */
+function renderHome() {
+  const st = $('#home-status');
+  if (!localStorage.getItem(LS.clientId) || !isLoggedIn()) {
+    st.textContent = 'Inte kopplad till Spotify. Tryck på ⚙︎ för att komma igång.';
+    st.classList.add('warn');
+  } else {
+    st.textContent = 'Kopplad till Spotify ✓';
+    st.classList.remove('warn');
+  }
+}
+
+async function renderSettings() {
+  $('#client-id').value = localStorage.getItem(LS.clientId) || '';
+  $('#redirect-uri').textContent = redirectUri();
+  $('#autostop').value = localStorage.getItem(LS.autostop) || '0';
+  $('#random-start').checked = localStorage.getItem(LS.randomStart) === '1';
+  const st = $('#auth-status');
+  if (isLoggedIn()) {
+    st.textContent = 'Inloggad ✓';
+    try {
+      const me = await api('GET', '/me');
+      st.textContent = 'Inloggad som ' + (me.display_name || me.id) +
+        (me.product && me.product !== 'premium' ? ' (OBS: Premium krävs)' : ' ✓');
+    } catch { /* visa enkel status */ }
+    refreshDevices();
+  } else {
+    st.textContent = 'Inte inloggad.';
+  }
+}
+
+async function refreshDevices() {
+  const sel = $('#device-select');
+  const saved = localStorage.getItem(LS.device) || '';
+  try {
+    const devices = await listDevices();
+    sel.innerHTML = '<option value="">Aktiv Spotify-enhet (automatiskt)</option>' +
+      devices.map((d) => `<option value="${d.id}">${escapeHtml(d.name)} (${d.type}${d.is_active ? ', aktiv' : ''})</option>`).join('');
+    sel.value = devices.some((d) => d.id === saved) ? saved : '';
+    if (!devices.length) toast('Inga enheter hittades. Öppna Spotify på enheten och försök igen.', true, 5000);
+  } catch (e) { toast(friendlyError(e), true); }
+}
+const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+$('#client-id').addEventListener('change', (e) => localStorage.setItem(LS.clientId, e.target.value.trim()));
+$('#btn-login').addEventListener('click', () => { localStorage.setItem(LS.clientId, $('#client-id').value.trim()); login(); });
+$('#btn-logout').addEventListener('click', () => { localStorage.removeItem(LS.tokens); localStorage.removeItem(LS.device); renderSettings(); toast('Utloggad.'); });
+$('#btn-copy-uri').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(redirectUri()); toast('Kopierad!'); } catch { toast('Markera och kopiera texten manuellt.'); }
+});
+$('#btn-devices').addEventListener('click', refreshDevices);
+$('#device-select').addEventListener('change', (e) => {
+  if (e.target.value) localStorage.setItem(LS.device, e.target.value); else localStorage.removeItem(LS.device);
+});
+$('#autostop').addEventListener('change', (e) => localStorage.setItem(LS.autostop, e.target.value));
+$('#random-start').addEventListener('change', (e) => localStorage.setItem(LS.randomStart, e.target.checked ? '1' : '0'));
+$('#btn-manual').addEventListener('click', () => {
+  const id = parseTrackId($('#manual-url').value);
+  if (!id) { toast('Ingen giltig Spotify-låtlänk.', true); return; }
+  startSong(id);
+});
+
+/* ---------- Start ---------- */
+(async function init() {
+  await handleRedirect();
+  renderHome();
+  initWebPlayer();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
