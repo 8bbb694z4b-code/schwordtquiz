@@ -12,9 +12,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
 
@@ -158,6 +158,8 @@
       <div class="btn-row">
         <button class="small-btn" id="btn-devices">Uppdatera enheter</button>
       </div>
+      <p class="help diag-title">Så här ser Spotify dina enheter just nu:</p>
+      <ul id="device-diag" class="diag"><li>Tryck på <em>Uppdatera enheter</em>.</li></ul>
     </div>
 
     <div class="card">
@@ -179,13 +181,14 @@
       <input id="manual-url" type="text" placeholder="https://open.spotify.com/track/…" autocapitalize="off" spellcheck="false">
       <div class="btn-row"><button class="small-btn" id="btn-manual">Spela länk</button></div>
     </div>
+    <p id="app-version" class="version"></p>
   </div>
 </section>
 
 <div id="device-dialog" class="dialog" hidden>
   <div class="dialog-box">
     <h3>Var ska låten spelas?</h3>
-    <p>Ingen enhet är vald i Spotify Connect just nu.</p>
+    <p>Spotify rapporterar ingen vald enhet just nu. Saknas din högtalare eller iPhone? Öppna Spotify, spela och pausa en låt och försök igen.</p>
     <div id="device-dialog-list" class="dialog-list"></div>
     <button class="big-btn ghost dark" id="device-dialog-cancel">Avbryt</button>
   </div>

@@ -121,3 +121,11 @@ button { font: inherit; cursor: pointer; border: 0; }
 .dialog-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
 .dialog-list .big-btn { background: #fff; text-align: left; font-size: 18px; border: 1px solid #d9e2e5; }
 .big-btn.ghost.dark { color: var(--muted); }
+
+.diag { list-style: none; padding: 0; margin: 4px 0 0; font-size: 14px; }
+.diag li { padding: 6px 0; border-top: 1px solid #eef2f3; }
+.diag .ok { color: #0a7a3a; font-weight: 600; }
+.diag .bad { color: #a02c2c; font-weight: 600; }
+.diag-title { margin-top: 14px !important; }
+.version { text-align: center; color: var(--muted); font-size: 12px; }
+.dialog-list .big-btn:disabled { opacity: .45; }
