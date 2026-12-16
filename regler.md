@@ -18,7 +18,7 @@
 ## Det här behövs
 
 - Spelkort (QR-sidan på ena sidan, facit på andra).
-- Appen SchwordtQuiz.
+- Appen SchwordtQuiz. Det första du bör göra när du klickat på länken som öppnar appen är "Lägg till på hemskärmen" (nås via ikonen "fyrkantiga boxen med uppåtpil")
 - Välj högtalare i Spotify Connect under Bluetooth och Airplay
 
 ## Förberedelser
@@ -52,5 +52,4 @@ Alla börjar med **3 kort** och betalar enligt nedan.
 - **Beginner:** Vid utmaningskort, Grand Slam eller SmartAss, så räcker det att ange rätt artist och låt och att du placerar kortet rätt hos motståndarlaget (d.v.s. att du slipper ange specifikt årtal).
 
 ## Bra att veta
-- Det första du bör göra när du klickat på länken som öppnar appen är "Lägg till på hemskärmen" (nås via ikonen "fyrkantiga boxen med uppåtpil"
 - Under *Inställningar* Kugghjulet längst upp till höger kan du bl.a. välja speltid. Första gången du loggar in behöver du välja gröna knappen "Logga in med Spotify" och ange dina loginuppgifter
