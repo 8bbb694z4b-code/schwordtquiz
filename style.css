@@ -130,3 +130,4 @@ button { font: inherit; cursor: pointer; border: 0; }
 .version { text-align: center; color: var(--muted); font-size: 12px; }
 .dialog-list .big-btn:disabled { opacity: .45; }
 .home-version { color: #7fa3ad; margin-top: 18px; }
+.dialog-box .tip { background: #e8f2f1; border-left: 4px solid var(--teal); padding: 8px 10px; border-radius: 6px; color: var(--ink); font-size: 14px; }
