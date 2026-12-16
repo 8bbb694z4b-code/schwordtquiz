@@ -24,7 +24,7 @@
 ## Förberedelser
 
 1. Lägg korten i en hög med **QR-sidan uppåt**.
-2. Välj högtalare i Spotify Connect under Bluetooth och Airplay
+2. Välj högtalare i Spotify Connect under **Bluetooth och Airplay**
 3. Varje spelare/lag drar ett kort och lägger det framför sig med **årtalet uppåt**. Det är starten på din tidslinje.
 
 ## Så går en tur
