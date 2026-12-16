@@ -160,6 +160,57 @@ async function playTrack(id) {
   localStorage.setItem(LS.device, deviceId);
   // Stäng av repeat så att samma låt inte loopar (ignoreras om det inte går)
   api('PUT', '/me/player/repeat?state=off&device_id=' + encodeURIComponent(deviceId)).catch(() => {});
+  return { deviceId, body };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Kontrollera att Spotify verkligen spelar. Spotify kan svara "OK" på
+   play-kommandot fast enheten (t.ex. en iPhone där Spotify somnat i bakgrunden)
+   aldrig startar. Då försöker vi väcka enheten och spela igen. */
+async function verifyPlayback(id, deviceId, body) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await sleep(attempt === 0 ? 1500 : 2000);
+    const s = await api('GET', '/me/player').catch(() => null);
+    if (s && s.is_playing) return { ok: true, state: s };
+    if (attempt === 0) {
+      await api('PUT', '/me/player', { device_ids: [deviceId], play: true }).catch(() => {});
+      await sleep(700);
+      await api('PUT', '/me/player/play?device_id=' + encodeURIComponent(deviceId), body).catch(() => {});
+    } else if (attempt === 2) {
+      return { ok: false, state: s };
+    }
+  }
+  return { ok: false, state: null };
+}
+
+function showDeviceLine(state, ok) {
+  const el = $('#device-line');
+  const vol = $('#volume-row');
+  if (!state || !state.device) {
+    el.textContent = ok ? '' : '⚠︎ Spotify spelar inte. Öppna Spotify på enheten, starta och pausa en låt och tryck sedan på ⟲.';
+    el.classList.toggle('warn', !ok);
+    vol.hidden = true;
+    return;
+  }
+  const d = state.device;
+  let txt = '🔊 ' + d.name;
+  if (!ok) txt = '⚠︎ ' + d.name + ' tog emot låten men spelar inte. Öppna Spotify på enheten och tryck sedan på ⟲.';
+  else if (d.volume_percent === 0) txt += ' · volymen är 0 %!';
+  el.textContent = txt;
+  el.classList.toggle('warn', !ok || d.volume_percent === 0);
+  vol.hidden = !(d.supports_volume !== false && typeof d.volume_percent === 'number');
+  if (!vol.hidden) $('#volume').value = d.volume_percent;
+}
+
+let volTimer;
+function setVolume(v) {
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => {
+    const dev = localStorage.getItem(LS.device);
+    api('PUT', '/me/player/volume?volume_percent=' + v + (dev ? '&device_id=' + encodeURIComponent(dev) : ''))
+      .catch((e) => toast(friendlyError(e), true));
+  }, 250);
 }
 
 function friendlyError(e) {
@@ -174,10 +225,16 @@ async function startSong(id) {
   show('playing');
   setPlayingUI(false, 'Startar …');
   try {
-    await playTrack(id);
+    $('#device-line').textContent = '';
+    $('#volume-row').hidden = true;
+    const { deviceId, body } = await playTrack(id);
     elapsed = 0;
     setPlayingUI(true);
     startTicker();
+    const v = await verifyPlayback(id, deviceId, body);
+    if (currentTrack !== id) return; // nytt kort hann skannas
+    showDeviceLine(v.state, v.ok);
+    if (!v.ok) { setPlayingUI(false, 'Inget ljud från Spotify'); elapsed = 0; renderTimer(); }
   } catch (e) {
     setPlayingUI(false, 'Kunde inte spela');
     toast(friendlyError(e), true, 6000);
@@ -225,16 +282,6 @@ async function resume() {
     setPlayingUI(true);
   } catch (e) { toast(friendlyError(e), true); }
 }
-async function restart() {
-  if (!currentTrack) return;
-  try {
-    const dev = localStorage.getItem(LS.device);
-    await api('PUT', '/me/player/play' + (dev ? '?device_id=' + encodeURIComponent(dev) : ''),
-      { uris: ['spotify:track:' + currentTrack], position_ms: 0 });
-    elapsed = 0;
-    setPlayingUI(true);
-  } catch (e) { toast(friendlyError(e), true); }
-}
 async function stopSong() {
   clearInterval(tickTimer);
   if (playing) await pause();
@@ -244,7 +291,8 @@ async function stopSong() {
 }
 
 $('#btn-toggle').addEventListener('click', () => (playing ? pause() : resume()));
-$('#btn-restart').addEventListener('click', restart);
+$('#btn-restart').addEventListener('click', () => (currentTrack ? startSong(currentTrack) : null));
+$('#volume').addEventListener('input', (e) => setVolume(e.target.value));
 $('#btn-stop').addEventListener('click', stopSong);
 $('#btn-next').addEventListener('click', async () => { if (playing) await pause(); startScan(); });
 $('#btn-playing-home').addEventListener('click', async () => { await stopSong(); show('home'); });

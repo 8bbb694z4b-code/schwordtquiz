@@ -106,3 +106,9 @@ button { font: inherit; cursor: pointer; border: 0; }
 #toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translate(-50%, 40px); opacity: 0; background: #0b1e27; color: #fff; padding: 12px 18px; border-radius: 12px; max-width: 90vw; text-align: center; transition: .25s; z-index: 10; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #toast.error { background: #8a2b2b; }
+
+.device-line { margin: 2px 0 8px; font-size: 15px; color: #cfe3e8; max-width: 340px; }
+.device-line.warn { color: #ffd58a; }
+.volume-row { display: flex; align-items: center; gap: 10px; width: min(300px, 80vw); margin-bottom: 18px; }
+.volume-row[hidden] { display: none; }
+.volume-row input { flex: 1; accent-color: var(--teal-2); }
