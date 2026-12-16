@@ -38,16 +38,23 @@ Ingen ser alltså artist eller titel. Appen fungerar på iPhone, Android och dat
 3. Tryck på **Logga in med Spotify** och godkänn.
 4. **Lägg till på hemskärmen**: i Safari via Dela → *Lägg till på hemskärmen*, i Chrome via menyn → *Installera app*.
 
-## Inför varje spel
+## Inför varje spel (Sonos via iPhone och AirPlay)
 
-1. Öppna **Spotify** på den enhet som ska spela musiken. Starta valfri låt, pausa den och växla sedan till SchwordtQuiz. Då är enheten "vaken" och syns för appen.
-2. Under ⚙︎ → *Var ska musiken spelas?* kan du välja en högtalare eller annan enhet. Annars används den aktiva Spotify-enheten.
-3. Spela!
+Sonos-högtalare kan inte styras av andra appar via Spotify. Därför spelar SchwordtQuiz på iPhonen, och iPhonen skickar ljudet till Sonos med AirPlay.
+
+1. Öppna **Kontrollcenter**, tryck på **AirPlay-ikonen** i ljudrutan och välj Sonos-rummet, till exempel Kitchen. Flera rum går bra.
+2. Öppna **Spotify** och välj **Denna iPhone** under Connect. Starta valfri låt, pausa den och växla sedan till SchwordtQuiz.
+3. Under ⚙︎ → *Var ska musiken spelas?* väljer du **iPhone**. Då behöver du inte välja enhet vid varje låt.
+4. Spela!
+
+Vanliga Spotify Connect-enheter (datorer, tv-apparater och andra högtalare än Sonos) kan SchwordtQuiz styra direkt. Låt i så fall valet under ⚙︎ stå på *Samma som vald i Spotify Connect*.
 
 ## Tips och felsökning
 
 | Problem | Lösning |
 |---|---|
+| Sonos-högtalaren syns inte i appen | Sonos kan inte styras av andra appar. Välj iPhone och använd AirPlay till Sonos. |
+| Ljudet hörs i iPhonen i stället för Sonos | AirPlay har kopplats bort. Välj Sonos-rummet igen i Kontrollcenter. |
 | "Hittar ingen Spotify-enhet" | Öppna Spotify på enheten, spela och pausa en låt och försök igen. iPhone stänger av Spotify i bakgrunden efter en stund. |
 | Låtnamnet syns på låsskärmen | Spotify visar alltid vad som spelas där. Håll SchwordtQuiz öppen, lägg telefonen med skärmen nedåt eller spela på en högtalare/dator. |
 | "Premium krävs" / 403 | Kontot saknar Premium eller har inte lagts in under *User Management* i Spotify-appen. |
