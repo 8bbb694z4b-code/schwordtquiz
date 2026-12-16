@@ -6,7 +6,7 @@
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
   clientId: 'sq.clientId', tokens: 'sq.tokens', verifier: 'sq.verifier',
-  device: 'sq.device', autostop: 'sq.autostop', randomStart: 'sq.randomStart',
+  device: 'sq.deviceManual', lastDevice: 'sq.lastDevice', autostop: 'sq.autostop', randomStart: 'sq.randomStart',
 };
 const $ = (s) => document.querySelector(s);
 
@@ -115,18 +115,45 @@ async function listDevices() {
   return j?.devices || [];
 }
 
+/* Välj enhet i den här ordningen:
+   1. En enhet som spelaren uttryckligen valt under Inställningar.
+   2. Den enhet som är vald i Spotify Connect just nu (den aktiva).
+   3. Den enhet som SchwordtQuiz senast spelade på, om den finns kvar.
+   4. Annars får spelaren välja i en lista. Appen gissar aldrig. */
 async function pickDevice() {
-  const saved = localStorage.getItem(LS.device);
   const devices = await listDevices();
-  if (saved && devices.some((d) => d.id === saved)) return saved;
+  const manual = localStorage.getItem(LS.device);
+  if (manual && devices.some((d) => d.id === manual)) return manual;
   const active = devices.find((d) => d.is_active);
   if (active) return active.id;
-  const pref = devices.find((d) => d.type === 'Smartphone') || devices.find((d) => d.id === webPlayerId) || devices[0];
-  return pref?.id || null;
+  const last = localStorage.getItem(LS.lastDevice);
+  if (last && devices.some((d) => d.id === last)) return last;
+  if (devices.length === 1) return devices[0].id;
+  if (!devices.length) return null;
+  return askDevice(devices);
 }
+
+function askDevice(devices) {
+  return new Promise((resolve) => {
+    const dlg = $('#device-dialog');
+    const list = $('#device-dialog-list');
+    list.innerHTML = '';
+    devices.forEach((d) => {
+      const b = document.createElement('button');
+      b.className = 'big-btn secondary';
+      b.textContent = deviceIcon(d.type) + ' ' + d.name;
+      b.onclick = () => { dlg.hidden = true; resolve(d.id); };
+      list.appendChild(b);
+    });
+    $('#device-dialog-cancel').onclick = () => { dlg.hidden = true; resolve(null); };
+    dlg.hidden = false;
+  });
+}
+const deviceIcon = (t) => ({ Smartphone: '📱', Computer: '💻', Speaker: '🔊', TV: '📺', AVR: '🔊', CastAudio: '🔊', Tablet: '📱' }[t] || '🎵');
 
 /* ---------- Uppspelning ---------- */
 let currentTrack = null;
+let currentDevice = null;
 let playing = false;
 let elapsed = 0;
 let tickTimer = null;
@@ -137,9 +164,9 @@ function parseTrackId(text) {
 }
 
 async function playTrack(id) {
-  let deviceId = await pickDevice();
+  const deviceId = await pickDevice();
   if (!deviceId) {
-    throw new Error('Hittar ingen Spotify-enhet. Öppna Spotify på telefonen, datorn eller högtalaren och försök igen.');
+    throw new Error('Ingen Spotify-enhet vald. Öppna Spotify, välj högtalare under Spotify Connect, spela och pausa en låt och försök igen.');
   }
   const body = { uris: ['spotify:track:' + id], position_ms: 0 };
   if (localStorage.getItem(LS.randomStart) === '1') {
@@ -157,7 +184,8 @@ async function playTrack(id) {
       await api('PUT', '/me/player/play?device_id=' + encodeURIComponent(deviceId), body);
     } else throw e;
   }
-  localStorage.setItem(LS.device, deviceId);
+  currentDevice = deviceId;
+  localStorage.setItem(LS.lastDevice, deviceId);
   // Stäng av repeat så att samma låt inte loopar (ignoreras om det inte går)
   api('PUT', '/me/player/repeat?state=off&device_id=' + encodeURIComponent(deviceId)).catch(() => {});
   return { deviceId, body };
@@ -194,7 +222,7 @@ function showDeviceLine(state, ok) {
     return;
   }
   const d = state.device;
-  let txt = '🔊 ' + d.name;
+  let txt = deviceIcon(d.type) + ' Spelar på ' + d.name;
   if (!ok) txt = '⚠︎ ' + d.name + ' tog emot låten men spelar inte. Öppna Spotify på enheten och tryck sedan på ⟲.';
   else if (d.volume_percent === 0) txt += ' · volymen är 0 %!';
   el.textContent = txt;
@@ -207,7 +235,7 @@ let volTimer;
 function setVolume(v) {
   clearTimeout(volTimer);
   volTimer = setTimeout(() => {
-    const dev = localStorage.getItem(LS.device);
+    const dev = currentDevice;
     api('PUT', '/me/player/volume?volume_percent=' + v + (dev ? '&device_id=' + encodeURIComponent(dev) : ''))
       .catch((e) => toast(friendlyError(e), true));
   }, 250);
@@ -222,6 +250,7 @@ function friendlyError(e) {
 
 async function startSong(id) {
   currentTrack = id;
+  elapsed = 0;
   show('playing');
   setPlayingUI(false, 'Startar …');
   try {
@@ -234,6 +263,7 @@ async function startSong(id) {
     const v = await verifyPlayback(id, deviceId, body);
     if (currentTrack !== id) return; // nytt kort hann skannas
     showDeviceLine(v.state, v.ok);
+    if (v.state?.device?.id) currentDevice = v.state.device.id;
     if (!v.ok) { setPlayingUI(false, 'Inget ljud från Spotify'); elapsed = 0; renderTimer(); }
   } catch (e) {
     setPlayingUI(false, 'Kunde inte spela');
@@ -277,7 +307,7 @@ async function pause() {
 async function resume() {
   if (!currentTrack) return;
   try {
-    const dev = localStorage.getItem(LS.device);
+    const dev = currentDevice;
     await api('PUT', '/me/player/play' + (dev ? '?device_id=' + encodeURIComponent(dev) : ''));
     setPlayingUI(true);
   } catch (e) { toast(friendlyError(e), true); }
@@ -438,8 +468,8 @@ async function refreshDevices() {
   const saved = localStorage.getItem(LS.device) || '';
   try {
     const devices = await listDevices();
-    sel.innerHTML = '<option value="">Aktiv Spotify-enhet (automatiskt)</option>' +
-      devices.map((d) => `<option value="${d.id}">${escapeHtml(d.name)} (${d.type}${d.is_active ? ', aktiv' : ''})</option>`).join('');
+    sel.innerHTML = '<option value="">Samma som vald i Spotify Connect (rekommenderas)</option>' +
+      devices.map((d) => `<option value="${d.id}">${escapeHtml(d.name)} (${d.is_active ? 'vald i Spotify nu' : d.type})</option>`).join('');
     sel.value = devices.some((d) => d.id === saved) ? saved : '';
     if (!devices.length) toast('Inga enheter hittades. Öppna Spotify på enheten och försök igen.', true, 5000);
   } catch (e) { toast(friendlyError(e), true); }
@@ -448,7 +478,7 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 
 $('#client-id').addEventListener('change', (e) => localStorage.setItem(LS.clientId, e.target.value.trim()));
 $('#btn-login').addEventListener('click', () => { localStorage.setItem(LS.clientId, $('#client-id').value.trim()); login(); });
-$('#btn-logout').addEventListener('click', () => { localStorage.removeItem(LS.tokens); localStorage.removeItem(LS.device); renderSettings(); toast('Utloggad.'); });
+$('#btn-logout').addEventListener('click', () => { localStorage.removeItem(LS.tokens); localStorage.removeItem(LS.device); localStorage.removeItem(LS.lastDevice); renderSettings(); toast('Utloggad.'); });
 $('#btn-copy-uri').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(redirectUri()); toast('Kopierad!'); } catch { toast('Markera och kopiera texten manuellt.'); }
 });
@@ -466,6 +496,7 @@ $('#btn-manual').addEventListener('click', () => {
 
 /* ---------- Start ---------- */
 (async function init() {
+  localStorage.removeItem('sq.device'); // gammalt automatiskt sparat enhetsval
   await handleRedirect();
   renderHome();
   initWebPlayer();

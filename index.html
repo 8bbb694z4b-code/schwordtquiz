@@ -153,8 +153,8 @@
 
     <div class="card">
       <h3>2. Var ska musiken spelas?</h3>
-      <p class="help">Öppna Spotify på den enhet du vill spela på (telefonen, datorn eller en högtalare) och tryck sedan på <em>Uppdatera</em>.</p>
-      <select id="device-select"><option value="">Aktiv Spotify-enhet (automatiskt)</option></select>
+      <p class="help">Normalt spelar SchwordtQuiz där Spotify spelar just nu, alltså den enhet du valt under Spotify Connect i Spotifyappen. Välj en enhet här bara om du alltid vill spela på den.</p>
+      <select id="device-select"><option value="">Samma som vald i Spotify Connect (rekommenderas)</option></select>
       <div class="btn-row">
         <button class="small-btn" id="btn-devices">Uppdatera enheter</button>
       </div>
@@ -181,6 +181,15 @@
     </div>
   </div>
 </section>
+
+<div id="device-dialog" class="dialog" hidden>
+  <div class="dialog-box">
+    <h3>Var ska låten spelas?</h3>
+    <p>Ingen enhet är vald i Spotify Connect just nu.</p>
+    <div id="device-dialog-list" class="dialog-list"></div>
+    <button class="big-btn ghost dark" id="device-dialog-cancel">Avbryt</button>
+  </div>
+</div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 </body>

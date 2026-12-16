@@ -112,3 +112,12 @@ button { font: inherit; cursor: pointer; border: 0; }
 .volume-row { display: flex; align-items: center; gap: 10px; width: min(300px, 80vw); margin-bottom: 18px; }
 .volume-row[hidden] { display: none; }
 .volume-row input { flex: 1; accent-color: var(--teal-2); }
+
+.dialog { position: fixed; inset: 0; background: rgba(5, 20, 28, .7); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.dialog[hidden] { display: none; }
+.dialog-box { background: var(--cream); color: var(--ink); width: min(480px, 100%); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + var(--safe-b)); }
+.dialog-box h3 { margin: 0 0 4px; }
+.dialog-box p { margin: 0 0 14px; color: var(--muted); }
+.dialog-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.dialog-list .big-btn { background: #fff; text-align: left; font-size: 18px; border: 1px solid #d9e2e5; }
+.big-btn.ghost.dark { color: var(--muted); }
