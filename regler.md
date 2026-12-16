@@ -31,7 +31,7 @@
 1. **Dra** översta kortet utan att titta på baksidan.
 2. **Skanna**: Tryck på *Spela låt* och håll kortets QR-kod framför kameran.
 3. **Placera** kortet i din tidslinje där du tror att låten hör hemma: före det äldsta kortet, efter det nyaste eller mellan två kort.
-4. **Invänta**: Dina motspelare har 5 sekunder på sig att utmana dig/ditt lag genom att lägga Grand Slam/SmartAss-kort på bordet. Vid utmaning behöver artist, låt och år behöver vara korrekt (och det förutsätter att du/ditt lag lagt kortet fel)
+4. **Invänta**: Dina motspelare har 5 sekunder på sig att utmana dig/ditt lag genom att lägga Grand Slam/SmartAss-kort på bordet. Vid utmaning behöver artist, låt och år vara korrekt (och det förutsätter att du/ditt lag lagt kortet fel)
 5. **Vänd** kortet. Stämmer ordningen får du behålla det i tidslinjen. Annars läggs det åt sidan.
 
 > Vid samma årtal på kortet som ett spelkort du har framför dig gäller att du måste pricka rätt år, d.v.s. lägga kortet ovanpå befintlig kort med samma år. Detta quiz är trots allt ingen dagisversion.
@@ -48,8 +48,8 @@ Alla börjar med **3 kort** och betalar enligt nedan.
 - **Utmana Grand Slam (1):** Tror du att en annan spelare placerat kortet fel? Lägg ett Grand Slam-kort och peka ut var *du* tror att kortet ska ligga i motspelarens tidslinje. Du behöver även ange korrekt artist, låt och årtal. Har du rätt och motspelaren fel tar du kortet till din egen tidslinje.
 - **Utmana SmartAss (1):** En drygare version av Grand Slam där du även behöver ange ett studioalbum som låten finns med på (inga Greatest Hits). Vid rätt svar får du behålla ditt SmartAss-kort, men vid fel svar får det utmanade laget välja valfritt spelkort som du blir av med.
 
-## Varianter
-- **Beginner:** Vid utmaning, Grand Slam eller SmartAss, så räcker det med att du kan placera kortet rätt hos motståndarlaget. Du behöver ange rätt artist och låt (men slipper specifika årtalet).
+## Variant
+- **Beginner:** Vid utmaningskort, Grand Slam eller SmartAss, så räcker det att ange rätt artist och låt och att du placerar kortet rätt hos motståndarlaget (d.v.s. att du slipper ange specifikt årtal).
 
 ## Bra att veta
 - Under *Inställningar* Kugghjulet längst upp till höger kan du bl.a. välja speltid.
