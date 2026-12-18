@@ -17,13 +17,12 @@
 
 ## Det här behövs
 
-- Spelkort (QR-sidan på ena sidan, facit på andra).
-- Appen SchwordtQuiz. Det första du bör göra när du klickat på länken som öppnar appen är "Lägg till på hemskärmen" (nås via ikonen "fyrkantiga boxen med uppåtpil")
+- Appen SchwordtQuiz. Det första du bör göra när du skannat QR-kod eller klickat på länken som öppnar appen är "Lägg till på hemskärmen" (nås via ikonen "fyrkantiga boxen med uppåtpil")
 - Inför första användandet behöver du gå in i kugghjulet (inställningar). Klicka på gröna knappen "Logga in med Spotify" och ange dina loginuppgifter
   
 ## Förberedelser
 
-1. Lägg korten i en hög med **QR-sidan uppåt**.
+1. Lägg spelkorten i en hög med **QR-sidan uppåt**.Facit finns på kortets baksida.
 2. Välj högtalare i Spotify Connect under **Bluetooth och Airplay**
 3. Varje spelare/lag drar ett kort och lägger det framför sig med **årtalet uppåt**. Det är starten på din tidslinje.
 
