@@ -1,6 +1,6 @@
 // Hämtar alltid senaste versionen från nätet (utan webbläsarcache);
 // cachen används bara om telefonen saknar uppkoppling.
-const CACHE = 'schwordtquiz-v6';
+const CACHE = 'schwordtquiz-v7';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
