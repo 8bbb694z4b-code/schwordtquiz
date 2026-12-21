@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 12 · 2026-12-18';
+const APP_VERSION = 'Version 13 · 2026-12-21';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -155,7 +155,7 @@ async function api(method, path, body) {
   let j = null; try { j = text ? JSON.parse(text) : null; } catch { /* tomt */ }
   if (!r.ok) {
     throw Object.assign(new Error(j?.error?.message || 'Spotify svarade ' + r.status),
-      { status: r.status, reason: j?.error?.reason });
+      { status: r.status, reason: j?.error?.reason, body: text || '' });
   }
   return j;
 }
@@ -346,9 +346,40 @@ function setVolume(v) {
   }, 250);
 }
 
+const MSG_NOT_REGISTERED = 'Ditt Spotify-konto är inte tillagt i SchwordtQuiz. Be den som äger appen att lägga in din Spotify-e-postadress under User Management på developer.spotify.com. Logga sedan ut och in igen under Inställningar.';
+const MSG_PREMIUM = 'Spotify Premium krävs för att styra uppspelningen. Kontot du är inloggad med har inte Premium.';
+
+/* Spotify svarar 403 både när Premium saknas och när kontot inte är
+   tillagt under User Management. Texten i svaret avslöjar oftast vilket. */
+function classify403(e) {
+  const t = ((e.message || '') + ' ' + (e.body || '')).toLowerCase();
+  if (e.reason === 'PREMIUM_REQUIRED' || t.includes('premium')) return 'premium';
+  if (t.includes('registered') || t.includes('dashboard') || t.includes('developer')) return 'unregistered';
+  return null;
+}
+
+/* När svaret inte säger något frågar vi /me: nekas även den är kontot inte
+   tillagt; annars visar /me om kontot har Premium. */
+async function explainError(e) {
+  if (e.status !== 403 || classify403(e)) return friendlyError(e);
+  try {
+    const me = await api('GET', '/me');
+    if (me?.product && me.product !== 'premium') return MSG_PREMIUM;
+    return 'Spotify nekade uppspelningen (fel 403). Kontot har Premium, så prova att logga ut och in igen under Inställningar.';
+  } catch (e2) {
+    if (e2.status === 403) return MSG_NOT_REGISTERED;
+    return friendlyError(e);
+  }
+}
+
 function friendlyError(e) {
   if (e.needLogin) return e.message;
-  if (e.reason === 'PREMIUM_REQUIRED' || e.status === 403) return 'Spotify Premium krävs för att styra uppspelningen (eller så saknar kontot behörighet till appen).';
+  if (e.status === 403) {
+    const k = classify403(e);
+    if (k === 'unregistered') return MSG_NOT_REGISTERED;
+    if (k === 'premium') return MSG_PREMIUM;
+    return 'Spotify nekade uppspelningen (fel 403). Kontot saknar Premium eller är inte tillagt under User Management.';
+  }
   if (e.status === 404) return 'Spotify-enheten svarar inte. Öppna Spotify på enheten och försök igen.';
   return e.message || 'Något gick fel.';
 }
@@ -373,7 +404,7 @@ async function startSong(id) {
   } catch (e) {
     if (e.wake) { wakeSpotify(id); return; }
     setPlayingUI(false, 'Kunde inte spela');
-    toast(friendlyError(e), true, 6000);
+    toast(await explainError(e), true, 9000);
     if (e.needLogin) show('settings');
   }
 }
@@ -562,7 +593,9 @@ async function renderSettings() {
       const me = await api('GET', '/me');
       st.textContent = 'Inloggad som ' + (me.display_name || me.id) +
         (me.product && me.product !== 'premium' ? ' (OBS: Premium krävs)' : ' ✓');
-    } catch { /* visa enkel status */ }
+    } catch (e) {
+      if (e.status === 403) st.textContent = '⚠︎ ' + MSG_NOT_REGISTERED;
+    }
     refreshDevices();
   } else {
     st.textContent = 'Inte inloggad.';
