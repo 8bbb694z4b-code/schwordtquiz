@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 14 · 2026-12-21';
+const APP_VERSION = 'Version 15 · 2026-12-21';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -24,6 +24,7 @@ function show(name) {
   if (name === 'settings') renderSettings();
   if (name === 'home') renderHome();
   if (name === 'rules') loadRules();
+  if (name === 'ownapp') renderOwnApp();
 }
 
 /* ---------- Regler ----------
@@ -384,7 +385,7 @@ function setVolume(v) {
   }, 250);
 }
 
-const MSG_NOT_REGISTERED = 'Ditt Spotify-konto är inte tillagt i SchwordtQuiz. Be den som äger appen att lägga in din Spotify-e-postadress under User Management på developer.spotify.com. Logga sedan ut och in igen under Inställningar.';
+const MSG_NOT_REGISTERED = 'Ditt Spotify-konto är inte tillagt i SchwordtQuiz. Be den som äger appen att lägga in din Spotify-e-postadress under User Management, eller skapa en egen Spotify-app: Inställningar → Skapa en egen Spotify-app.';
 const MSG_PREMIUM = 'Spotify Premium krävs för att styra uppspelningen. Kontot du är inloggad med har inte Premium.';
 
 /* Spotify svarar 403 både när Premium saknas och när kontot inte är
@@ -662,12 +663,55 @@ async function refreshDevices() {
 }
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-$('#client-id').addEventListener('change', (e) => localStorage.setItem(LS.clientId, e.target.value.trim() || DEFAULT_CLIENT_ID));
+$('#client-id').addEventListener('change', (e) => setClientId(e.target.value.trim() || DEFAULT_CLIENT_ID));
+
+/* ---------- Egen Spotify-app ---------- */
+// Byts Client ID gäller den gamla inloggningen inte längre: logga ut.
+function setClientId(id) {
+  if (id === localStorage.getItem(LS.clientId)) return false;
+  localStorage.setItem(LS.clientId, id);
+  localStorage.removeItem(LS.tokens);
+  return true;
+}
+const validClientId = (id) => /^[0-9a-f]{32}$/i.test(id);
+
+function renderOwnApp() {
+  const id = localStorage.getItem(LS.clientId) || DEFAULT_CLIENT_ID;
+  const own = id !== DEFAULT_CLIENT_ID;
+  $('#ownapp-uri').textContent = redirectUri();
+  $('#ownapp-id').value = own ? id : '';
+  $('#ownapp-msg').textContent = '';
+  $('#ownapp-msg').className = 'help';
+  $('#ownapp-current').innerHTML = own
+    ? '<b>Just nu:</b> du använder din egen Spotify-app (…' + id.slice(-4) + ').'
+    : '<b>Just nu:</b> du använder den gemensamma standardappen.';
+}
+
+$('#btn-ownapp-copy').addEventListener('click', () => copyText(redirectUri()));
+$('#btn-ownapp-save').addEventListener('click', () => {
+  const id = $('#ownapp-id').value.replace(/\s+/g, '');
+  const msg = $('#ownapp-msg');
+  if (!validClientId(id)) {
+    msg.textContent = 'Det ser inte ut som ett Client ID. Det ska vara 32 tecken (0–9 och a–f), utan mellanslag.';
+    msg.className = 'help err';
+    return;
+  }
+  setClientId(id);
+  msg.textContent = 'Sparat. Du skickas nu till Spotify för att logga in …';
+  msg.className = 'help ok';
+  login();
+});
+$('#btn-ownapp-reset').addEventListener('click', () => {
+  setClientId(DEFAULT_CLIENT_ID);
+  renderOwnApp();
+  toast('Standardappen används. Logga in igen under Inställningar.');
+});
 $('#btn-login').addEventListener('click', () => { localStorage.setItem(LS.clientId, $('#client-id').value.trim() || DEFAULT_CLIENT_ID); login(); });
 $('#btn-logout').addEventListener('click', () => { localStorage.removeItem(LS.tokens); localStorage.removeItem(LS.device); renderSettings(); toast('Utloggad.'); });
-$('#btn-copy-uri').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(redirectUri()); toast('Kopierad!'); } catch { toast('Markera och kopiera texten manuellt.'); }
-});
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Kopierad!'); } catch { toast('Markera och kopiera texten manuellt.'); }
+}
+$('#btn-copy-uri').addEventListener('click', () => copyText(redirectUri()));
 $('#btn-devices').addEventListener('click', refreshDevices);
 $('#device-select').addEventListener('change', (e) => {
   if (e.target.value) localStorage.setItem(LS.device, e.target.value); else localStorage.removeItem(LS.device);

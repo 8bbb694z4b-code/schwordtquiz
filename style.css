@@ -103,6 +103,17 @@ button { font: inherit; cursor: pointer; border: 0; }
 .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .small-btn { padding: 10px 16px; border-radius: 10px; background: #f6e2d0; color: var(--ink); font-weight: 600; }
 .small-btn.primary { background: #1db954; color: #fff; }
+.text-btn { background: none; border: 0; padding: 0; color: var(--rust); font-weight: 700; font-size: inherit; text-decoration: underline; }
+.link-btn { display: inline-block; text-decoration: none; }
+.guide .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+.guide .steps > li { counter-increment: step; position: relative; padding-left: 58px; }
+.guide .steps > li::before { content: counter(step); position: absolute; left: 14px; top: 14px; width: 32px; height: 32px; border-radius: 50%; background: var(--bg); color: var(--cream); font-weight: 800; display: grid; place-items: center; }
+.guide .fields { margin: 0 0 10px; font-size: 14px; }
+.guide .fields dt { font-weight: 700; color: var(--ink); margin-top: 8px; }
+.guide .fields dd { margin: 2px 0 0; color: var(--muted); }
+.guide .fields .copy-row { margin-top: 6px; }
+.guide .ok { color: #1a7f3c; }
+.guide .err { color: #b3261e; }
 
 #toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translate(-50%, 40px); opacity: 0; background: #2b1206; color: #fff; padding: 12px 18px; border-radius: 12px; max-width: 90vw; text-align: center; transition: .25s; z-index: 10; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }

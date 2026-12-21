@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-title" content="SchwordtQuiz">
   <title>SchwordtQuiz</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg?v=14" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-180.png?v=14">
-  <link rel="stylesheet" href="style.css?v=14">
+  <link rel="icon" href="icon.svg?v=15" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png?v=15">
+  <link rel="stylesheet" href="style.css?v=15">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="app.js?v=14" defer></script>
+  <script src="app.js?v=15" defer></script>
 </head>
 <body>
 
@@ -89,6 +89,59 @@
   </article>
 </section>
 
+<!-- EGEN SPOTIFY-APP -->
+<section id="view-ownapp" class="view scroll">
+  <header class="top-bar">
+    <button class="icon-btn" data-go="settings" aria-label="Tillbaka">‹</button>
+    <h1>Egen Spotify-app</h1>
+  </header>
+  <div class="settings guide">
+    <div class="card">
+      <h3>Varför?</h3>
+      <p class="help">Spotify låter bara fem utvalda konton använda samma Spotify-app. Med en egen Spotify-app (gratis) kan du spela med ditt eget Premium-konto utan att någon behöver lägga till dig.</p>
+      <p class="help"><b>Du behöver:</b> Spotify Premium, en webbläsare och ungefär fem minuter. Det går lättast på en dator, men fungerar även på telefonen.</p>
+      <p class="help" id="ownapp-current"></p>
+    </div>
+
+    <ol class="steps">
+      <li class="card">
+        <h3>Logga in hos Spotify for Developers</h3>
+        <p class="help">Logga in med samma Spotify-konto som du ska spela med. Första gången godkänner du utvecklarvillkoren.</p>
+        <a class="small-btn link-btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Öppna developer.spotify.com ↗</a>
+      </li>
+      <li class="card">
+        <h3>Skapa en app</h3>
+        <p class="help">Tryck på <b>Create app</b> och fyll i:</p>
+        <dl class="fields">
+          <dt>App name</dt><dd>SchwordtQuiz (eller valfritt)</dd>
+          <dt>App description</dt><dd>Musikquiz (valfritt)</dd>
+          <dt>Redirect URIs</dt><dd>Klistra in adressen nedan och tryck <b>Add</b>
+            <div class="copy-row"><code id="ownapp-uri"></code><button class="small-btn" id="btn-ownapp-copy">Kopiera</button></div></dd>
+          <dt>Which API/SDKs</dt><dd>Kryssa i <b>Web API</b> (och <b>Web Playback SDK</b> om det finns).</dd>
+        </dl>
+        <p class="help">Godkänn villkoren och tryck <b>Save</b>.</p>
+      </li>
+      <li class="card">
+        <h3>Kopiera ditt Client ID</h3>
+        <p class="help">Öppna appen du skapade och gå till <b>Settings</b>. Kopiera <b>Client ID</b>, en lång rad med 32 bokstäver och siffror.</p>
+      </li>
+      <li class="card">
+        <h3>Klistra in och logga in</h3>
+        <label for="ownapp-id">Ditt Client ID</label>
+        <input id="ownapp-id" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 tecken, t.ex. 1a2b3c…">
+        <p class="help" id="ownapp-msg"></p>
+        <div class="btn-row"><button class="small-btn primary" id="btn-ownapp-save">Spara och logga in med Spotify</button></div>
+      </li>
+    </ol>
+
+    <div class="card">
+      <h3>Tillbaka till standardappen</h3>
+      <p class="help">Har du lagts till av den som äger SchwordtQuiz kan du använda den gemensamma Spotify-appen i stället.</p>
+      <div class="btn-row"><button class="small-btn" id="btn-ownapp-reset">Använd standardappen</button></div>
+    </div>
+  </div>
+</section>
+
 <!-- INSTÄLLNINGAR -->
 <section id="view-settings" class="view scroll">
   <header class="top-bar">
@@ -103,6 +156,7 @@
       <label>Redirect URI. Lägg in exakt denna i din Spotify-app:</label>
       <div class="copy-row"><code id="redirect-uri"></code><button class="small-btn" id="btn-copy-uri">Kopiera</button></div>
       <p id="auth-status" class="status"></p>
+      <p class="help">Får du felet att ditt konto inte är tillagt? <button class="text-btn" data-go="ownapp">Skapa en egen Spotify-app ›</button></p>
       <div class="btn-row">
         <button class="small-btn primary" id="btn-login">Logga in med Spotify</button>
         <button class="small-btn" id="btn-logout">Logga ut</button>
