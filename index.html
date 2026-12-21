@@ -10,11 +10,11 @@
   <meta name="apple-mobile-web-app-title" content="SchwordtQuiz">
   <title>SchwordtQuiz</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg?v=13" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-180.png?v=13">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="icon" href="icon.svg?v=14" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png?v=14">
+  <link rel="stylesheet" href="style.css?v=14">
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <script src="app.js?v=13" defer></script>
+  <script src="app.js?v=14" defer></script>
 </head>
 <body>
 
@@ -55,6 +55,15 @@
     <h2 id="playing-title">Låten spelas …</h2>
     <p class="timer" id="timer">0:00</p>
     <p class="device-line" id="device-line"></p>
+    <div class="wake-box" id="wake-box" hidden>
+      <p>Spotify på telefonen har somnat och behöver väckas.</p>
+      <ol>
+        <li>Tryck på <b>Öppna Spotify</b>.</li>
+        <li>När Spotify har öppnats: tryck på <b>◀ SchwordtQuiz</b> uppe till vänster.</li>
+        <li>Låten startar då automatiskt.</li>
+      </ol>
+      <button class="big-btn primary" id="wake-open">📱&nbsp; Öppna Spotify</button>
+    </div>
     <div class="volume-row" id="volume-row" hidden><span>🔈</span><input type="range" id="volume" min="0" max="100" step="5" aria-label="Volym"><span>🔊</span></div>
     <p class="hint">Gissa årtalet och placera kortet i din tidslinje!</p>
     <div class="ctrl-row">

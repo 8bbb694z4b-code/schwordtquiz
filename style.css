@@ -110,6 +110,10 @@ button { font: inherit; cursor: pointer; border: 0; }
 
 .device-line { margin: 2px 0 8px; font-size: 15px; color: var(--peach); max-width: 340px; }
 .device-line.warn { color: var(--ink); font-weight: 600; }
+.wake-box { background: var(--rust); color: var(--cream); border-radius: 16px; padding: 16px 18px; margin: 4px 0 14px; max-width: 360px; text-align: left; }
+.wake-box p { margin: 0; font-weight: 700; font-size: 17px; }
+.wake-box ol { margin: 10px 0 16px 20px; padding: 0; font-size: 16px; line-height: 1.45; color: var(--peach); }
+.wake-box b { color: var(--cream); }
 .volume-row { display: flex; align-items: center; gap: 10px; width: min(300px, 80vw); margin-bottom: 18px; }
 .volume-row[hidden] { display: none; }
 .volume-row input { flex: 1; accent-color: var(--cream); }
