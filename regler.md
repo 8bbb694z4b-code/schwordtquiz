@@ -30,7 +30,7 @@
 
 1. **Dra** översta kortet utan att titta på baksidan.
 2. **Skanna**: Tryck på *Spela låt* och håll kortets QR-kod framför kameran.
-3. **Placera** kortet i din tidslinje där du tror att låten hör hemma: före det äldsta kortet, efter det nyaste eller mellan två kort.
+3. **Placera** kortet i din tidslinje där du tror att låten hör hemma: före det äldsta kortet, efter det nyaste, mellan två kort eller på ett kort (årtal). *OBS! Om du vet exakt årtal, artist och låt så kan du använda ett Grand Slam-kort. Om du ditt svar är helt rätt så får du tillbaka ditt Grand Slam-kort + att du får ett extra Grand Slam-kort. Om något är fel så blir du av med Grand Slam-kortet.*
 4. **Invänta**: Dina motspelare har 5 sekunder på sig att utmana dig/ditt lag genom att lägga Grand Slam/SmartAss-kort på bordet. Vid utmaning behöver artist, låt och år vara korrekt (och det förutsätter att du/ditt lag lagt kortet fel)
 5. **Vänd** kortet. Stämmer ordningen får du behålla det i tidslinjen. Annars läggs det åt sidan.
 
