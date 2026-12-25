@@ -103,7 +103,7 @@ Efter några minuter visar appen de nya reglerna. Öppna Regler igen för att se
 | Låtnamnet syns på låsskärmen | Spotify visar alltid vad som spelas där. Håll SchwordtQuiz öppen, lägg telefonen med skärmen nedåt eller spela på en högtalare/dator. |
 | "Ditt Spotify-konto är inte tillagt i SchwordtQuiz" | Kontot finns inte under *User Management* i Spotify-appen. Be ägaren lägga till det, eller [skapa en egen Spotify-app](#skapa-en-egen-spotify-app). Logga sedan ut och in under ⚙︎. |
 | "Spotify Premium krävs" | Kontot du är inloggad med saknar Premium. Spotify tillåter inte att andra appar styr uppspelningen för gratiskonton. |
-| "Spotify behöver väckas" | iOS har sövt Spotify. Tryck **Öppna Spotify**, och sedan **◀ SchwordtQuiz** uppe till vänster. Låten startar automatiskt. |
+| "Spotify behöver väckas" | iOS har sövt Spotify. Tryck **Öppna Spotify**, starta valfri låt och låt den spela. Tryck sedan **◀ SchwordtQuiz** uppe till vänster, så startar quizlåten automatiskt. |
 | Kameran startar inte | Tillåt kameraåtkomst för webbplatsen i telefonens inställningar. |
 | `INVALID_CLIENT: Invalid redirect URI` | Redirect URI hos Spotify måste vara exakt samma som den som visas under ⚙︎. |
 

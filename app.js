@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 16 · 2026-12-25';
+const APP_VERSION = 'Version 17 · 2026-12-25';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -180,11 +180,13 @@ const WAKE = '__wake__';
 let sessionDevice = null;
 let preferPhone = false;     // sätts när spelaren väckt Spotify på telefonen
 let forcedDevice = null;     // vald med "Byt enhet", gäller tills appen startas om
+let lastPhoneId = null;      // telefonens id när den senast syntes
 let wokeAt = 0;              // när spelaren senast kom tillbaka efter att ha väckt Spotify
 const WAKE_KEY = 'sq.pendingWake'; // låten som ska spelas när spelaren kommer tillbaka
 
+const isPhone = (d) => /smartphone/i.test(d.type || '') || /iphone/i.test(d.name || '');
 const findPhone = (devices) => {
-  const phones = devices.filter((d) => d.type === 'Smartphone' && !d.is_restricted);
+  const phones = devices.filter((d) => isPhone(d) && !d.is_restricted);
   return phones.find((d) => d.is_active) || phones[0] || null;
 };
 
@@ -193,10 +195,14 @@ async function pickDevice() {
   const usable = (id) => devices.some((d) => d.id === id && !d.is_restricted);
   const manual = localStorage.getItem(LS.device);
   const phone = findPhone(devices);
+  lastPhoneId = phone?.id || null;
   if (forcedDevice && usable(forcedDevice)) return forcedDevice;
   // Har spelaren valt en annan enhet med "Byt enhet" går det valet före telefonen
   if (preferPhone || (manual === PHONE && !forcedDevice)) {
     if (phone) return phone.id;
+    if (devices.some(isPhone)) { // syns men är låst: att väcka den hjälper inte
+      throw new Error('Spotify tillåter inte att telefonen styrs just nu. Öppna Spotify, tryck på högtalarsymbolen och välj Denna iPhone. Försök sedan igen.');
+    }
     // Nyss väckt men telefonen syns ändå inte: öppna inte Spotify igen (det
     // blir en slinga), låt spelaren välja i stället.
     const justWoke = Date.now() - wokeAt < 60000;
@@ -262,13 +268,15 @@ function askDevice(devices, { changing = false } = {}) {
 /* Väck Spotify på telefonen: iOS stänger av Spotify i bakgrunden efter en
    stund, och då syns telefonen inte för SchwordtQuiz. Att öppna Spotify
    väcker den. När spelaren kommer tillbaka startar låten automatiskt. */
-function wakeSpotify(trackId) {
+function wakeSpotify(trackId, { asleep = false } = {}) {
   forcedDevice = null;
   preferPhone = true;
   setPlayingUI(false, 'Spotify behöver väckas');
   $('#device-line').textContent = '';
   $('#device-line').classList.remove('warn');
+  $('#wake-diag').textContent = '';
   $('#wake-box').hidden = false;
+  watchForPhone(trackId, playRun, asleep);
   $('#wake-open').onclick = () => {
     // Sparas i localStorage: iOS kan starta om hemskärmsappen medan Spotify är öppen.
     localStorage.setItem(WAKE_KEY, JSON.stringify({ t: trackId, at: Date.now() }));
@@ -277,6 +285,25 @@ function wakeSpotify(trackId) {
     $('#device-line').textContent = 'Tryck på ◀ SchwordtQuiz uppe till vänster i Spotify, så startar låten.';
     location.href = 'spotify:';
   };
+}
+
+/* Så länge rutan visas: starta låten så fort telefonen syns, även om spelaren
+   öppnat Spotify på eget sätt. asleep = telefonen syns redan men svarar inte;
+   då startar vi inte av oss själva, det skulle bli en slinga. */
+async function watchForPhone(trackId, run, asleep) {
+  const waiting = () => run === playRun && !$('#wake-box').hidden && $('#view-playing').classList.contains('active');
+  while (waiting()) {
+    if (document.visibilityState === 'visible') {
+      const devices = await listDevices().catch(() => null);
+      if (!waiting()) return;
+      if (devices) {
+        $('#wake-diag').textContent = 'Spotify ser just nu: ' + (devices.map((d) =>
+          d.name + ' (' + d.type + (d.is_restricted ? ', kan inte styras' : '') + ')').join(', ') || 'inga enheter');
+        if (!asleep && findPhone(devices)) { wokeAt = Date.now(); startSong(trackId); return; }
+      }
+    }
+    await sleep(2000);
+  }
 }
 
 function takePendingWake() {
@@ -351,6 +378,14 @@ async function playTrack(id, position = null) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* Är det vår låt som spelas? Spotify kan byta ut id:t mot en annan utgåva av
+   samma låt, så en position nära starten godtas också. */
+function isOurTrack(s, body) {
+  const id = body.uris[0].split(':')[2];
+  if (!s.item || s.item.id === id || s.item.linked_from?.id === id) return true;
+  return Math.abs((s.progress_ms ?? 0) - body.position_ms) < 12000;
+}
+
 /* Kontrollera att Spotify verkligen spelar. Spotify kan svara "OK" på
    play-kommandot fast enheten (t.ex. en iPhone där Spotify somnat i bakgrunden)
    aldrig startar. Då försöker vi väcka enheten och spela igen. */
@@ -359,7 +394,7 @@ async function verifyPlayback(run, deviceId, body) {
     await sleep(attempt === 0 ? 1500 : 2000);
     if (run !== playRun) break; // nytt kort eller ny enhet
     const s = await api('GET', '/me/player').catch(() => null);
-    if (s && s.is_playing) return { ok: true, state: s };
+    if (s && s.is_playing && isOurTrack(s, body)) return { ok: true, state: s };
     if (attempt === 0) {
       await api('PUT', '/me/player', { device_ids: [deviceId], play: true }).catch(() => {});
       await sleep(700);
@@ -375,14 +410,14 @@ function showDeviceLine(state, ok) {
   const el = $('#device-line');
   const vol = $('#volume-row');
   if (!state || !state.device) {
-    el.textContent = ok ? '' : '⚠︎ Spotify spelar inte. Öppna Spotify på enheten, starta och pausa en låt och tryck sedan på ⟲.';
+    el.textContent = ok ? '' : '⚠︎ Spotify spelar inte. Öppna Spotify på enheten, starta valfri låt där och tryck sedan på ⟲ här.';
     el.classList.toggle('warn', !ok);
     vol.hidden = true;
     return;
   }
   const d = state.device;
   let txt = deviceIcon(d.type) + ' Spelar på ' + d.name;
-  if (!ok) txt = '⚠︎ ' + d.name + ' tog emot låten men spelar inte. Öppna Spotify på enheten och tryck sedan på ⟲.';
+  if (!ok) txt = '⚠︎ ' + d.name + ' tog emot låten men spelar inte. Öppna Spotify på enheten, starta valfri låt där och tryck sedan på ⟲ här.';
   else if (d.volume_percent === 0) txt += ' · volymen är 0 %!';
   el.textContent = txt;
   el.classList.toggle('warn', !ok || d.volume_percent === 0);
@@ -460,6 +495,10 @@ async function startSong(id, position = null) {
     startTicker();
     const v = await verifyPlayback(run, deviceId, body);
     if (run !== playRun || currentTrack !== id) return; // nytt kort eller ny enhet
+    if (!v.ok && isMobile && deviceId === lastPhoneId && Date.now() - wokeAt > 60000) {
+      wakeSpotify(id, { asleep: true }); // telefonen syns men sover
+      return;
+    }
     showDeviceLine(v.state, v.ok);
     if (v.state?.device?.id) currentDevice = v.state.device.id;
     if (!v.ok) { setPlayingUI(false, 'Inget ljud från Spotify'); elapsed = 0; renderTimer(); }
