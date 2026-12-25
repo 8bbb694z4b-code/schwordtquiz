@@ -127,6 +127,8 @@ button { font: inherit; cursor: pointer; border: 0; }
 .wake-box b { color: var(--cream); }
 .volume-row { display: flex; align-items: center; gap: 10px; width: min(300px, 80vw); margin-bottom: 18px; }
 .volume-row[hidden] { display: none; }
+.pill-btn { background: var(--rust); color: var(--cream); border: 0; border-radius: 999px; padding: 11px 20px; font-size: 16px; font-weight: 700; margin: 0 0 16px; }
+.pill-btn:active { transform: scale(.97); }
 .volume-row input { flex: 1; accent-color: var(--cream); }
 
 .dialog { position: fixed; inset: 0; background: rgba(40, 14, 4, .7); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }

@@ -3,7 +3,7 @@
    (Spotify Connect) på telefonens Spotify-app, en dator eller en högtalare. */
 'use strict';
 
-const APP_VERSION = 'Version 15 · 2026-12-21';
+const APP_VERSION = 'Version 16 · 2026-12-25';
 
 const SCOPES = 'user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private';
 const LS = {
@@ -168,6 +168,7 @@ async function listDevices() {
 }
 
 /* Välj enhet i den här ordningen:
+   0. Enheten som spelaren valt med "Byt enhet" under den här spelomgången.
    1. Inställningen "Alltid den här telefonen": telefonens Spotify. Har iOS
       sövt Spotify väcker vi den (Spotify öppnas en kort stund).
    2. En annan enhet som spelaren uttryckligen valt under Inställningar.
@@ -178,6 +179,7 @@ const PHONE = '__phone__';
 const WAKE = '__wake__';
 let sessionDevice = null;
 let preferPhone = false;     // sätts när spelaren väckt Spotify på telefonen
+let forcedDevice = null;     // vald med "Byt enhet", gäller tills appen startas om
 let wokeAt = 0;              // när spelaren senast kom tillbaka efter att ha väckt Spotify
 const WAKE_KEY = 'sq.pendingWake'; // låten som ska spelas när spelaren kommer tillbaka
 
@@ -191,18 +193,18 @@ async function pickDevice() {
   const usable = (id) => devices.some((d) => d.id === id && !d.is_restricted);
   const manual = localStorage.getItem(LS.device);
   const phone = findPhone(devices);
-  if (manual === PHONE || preferPhone) {
+  if (forcedDevice && usable(forcedDevice)) return forcedDevice;
+  // Har spelaren valt en annan enhet med "Byt enhet" går det valet före telefonen
+  if (preferPhone || (manual === PHONE && !forcedDevice)) {
     if (phone) return phone.id;
-    if (manual === PHONE) {
-      if (!isMobile) return askDevice(devices);
-      // Nyss väckt men telefonen syns ändå inte: öppna inte Spotify igen (det
-      // blir en slinga), låt spelaren välja i stället.
-      if (Date.now() - wokeAt < 60000) {
-        toast('Spotify på telefonen syns inte än. Välj enhet, eller öppna Spotify och tryck på ▶ på valfri låt en kort stund.', true, 8000);
-        return askDevice(devices);
-      }
-      return WAKE;
+    // Nyss väckt men telefonen syns ändå inte: öppna inte Spotify igen (det
+    // blir en slinga), låt spelaren välja i stället.
+    const justWoke = Date.now() - wokeAt < 60000;
+    if (isMobile && !justWoke) return WAKE;
+    if (justWoke) {
+      toast('Spotify på telefonen syns inte än. Välj enhet, eller öppna Spotify och tryck på ▶ på valfri låt en kort stund.', true, 8000);
     }
+    return rememberDevice(await askDevice(devices), devices);
   }
   if (manual && manual !== PHONE && usable(manual)) return manual;
   const active = devices.find((d) => d.is_active);
@@ -221,8 +223,19 @@ async function pickDevice() {
   return chosen;
 }
 
-function askDevice(devices) {
+/* Kom ihåg ett uttryckligt val så att även nästa kort spelas där. */
+function rememberDevice(chosen, devices) {
+  if (!chosen) return chosen;
+  forcedDevice = chosen === WAKE ? null : chosen;
+  preferPhone = chosen === WAKE || (isMobile && findPhone(devices)?.id === chosen);
+  return chosen;
+}
+
+function askDevice(devices, { changing = false } = {}) {
   return new Promise((resolve) => {
+    $('#device-dialog-text').textContent = changing
+      ? 'Låten flyttas dit du väljer, och nästa kort spelas också där.'
+      : 'Spotify rapporterar ingen vald enhet just nu.';
     const dlg = $('#device-dialog');
     const list = $('#device-dialog-list');
     list.innerHTML = '';
@@ -236,7 +249,7 @@ function askDevice(devices) {
     devices.forEach((d) => {
       const b = document.createElement('button');
       b.className = 'big-btn device';
-      b.textContent = deviceIcon(d.type) + ' ' + d.name + (d.is_restricted ? ' (kan inte styras)' : '');
+      b.textContent = deviceIcon(d.type) + ' ' + d.name + (d.is_restricted ? ' (kan inte styras)' : (changing && d.is_active ? ' · används nu' : ''));
       b.disabled = !!d.is_restricted;
       b.onclick = () => { dlg.hidden = true; resolve(d.id); };
       list.appendChild(b);
@@ -250,6 +263,7 @@ function askDevice(devices) {
    stund, och då syns telefonen inte för SchwordtQuiz. Att öppna Spotify
    väcker den. När spelaren kommer tillbaka startar låten automatiskt. */
 function wakeSpotify(trackId) {
+  forcedDevice = null;
   preferPhone = true;
   setPlayingUI(false, 'Spotify behöver väckas');
   $('#device-line').textContent = '';
@@ -307,14 +321,14 @@ function parseTrackId(text) {
   return m ? m[1] : null;
 }
 
-async function playTrack(id) {
+async function playTrack(id, position = null) {
   const deviceId = await pickDevice();
   if (deviceId === WAKE) throw Object.assign(new Error('wake'), { wake: true });
   if (!deviceId) {
     throw new Error('Ingen Spotify-enhet vald. Öppna Spotify, välj högtalare under Spotify Connect, spela och pausa en låt och försök igen.');
   }
-  const body = { uris: ['spotify:track:' + id], position_ms: 0 };
-  if (localStorage.getItem(LS.randomStart) === '1') {
+  const body = { uris: ['spotify:track:' + id], position_ms: position ?? 0 };
+  if (position === null && localStorage.getItem(LS.randomStart) === '1') {
     try {
       const t = await api('GET', '/tracks/' + id);
       body.position_ms = Math.floor(t.duration_ms * (0.2 + Math.random() * 0.4));
@@ -340,9 +354,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Kontrollera att Spotify verkligen spelar. Spotify kan svara "OK" på
    play-kommandot fast enheten (t.ex. en iPhone där Spotify somnat i bakgrunden)
    aldrig startar. Då försöker vi väcka enheten och spela igen. */
-async function verifyPlayback(id, deviceId, body) {
+async function verifyPlayback(run, deviceId, body) {
   for (let attempt = 0; attempt < 3; attempt++) {
     await sleep(attempt === 0 ? 1500 : 2000);
+    if (run !== playRun) break; // nytt kort eller ny enhet
     const s = await api('GET', '/me/player').catch(() => null);
     if (s && s.is_playing) return { ok: true, state: s };
     if (attempt === 0) {
@@ -423,25 +438,33 @@ function friendlyError(e) {
   return e.message || 'Något gick fel.';
 }
 
-async function startSong(id) {
+let playRun = 0; // ökar vid varje start, så att en äldre kontroll inte stör en nyare
+
+/* position anges när låten flyttas till en annan enhet: då fortsätter den
+   där den var, och tidräknaren behålls. */
+async function startSong(id, position = null) {
+  const run = ++playRun;
   currentTrack = id;
-  elapsed = 0;
+  const startElapsed = position === null ? 0 : elapsed;
+  elapsed = startElapsed;
   show('playing');
   setPlayingUI(false, 'Startar …');
   $('#wake-box').hidden = true;
   try {
     $('#device-line').textContent = '';
     $('#volume-row').hidden = true;
-    const { deviceId, body } = await playTrack(id);
-    elapsed = 0;
+    const { deviceId, body } = await playTrack(id, position);
+    if (run !== playRun) return;
+    elapsed = startElapsed;
     setPlayingUI(true);
     startTicker();
-    const v = await verifyPlayback(id, deviceId, body);
-    if (currentTrack !== id) return; // nytt kort hann skannas
+    const v = await verifyPlayback(run, deviceId, body);
+    if (run !== playRun || currentTrack !== id) return; // nytt kort eller ny enhet
     showDeviceLine(v.state, v.ok);
     if (v.state?.device?.id) currentDevice = v.state.device.id;
     if (!v.ok) { setPlayingUI(false, 'Inget ljud från Spotify'); elapsed = 0; renderTimer(); }
   } catch (e) {
+    if (run !== playRun) return;
     if (e.wake) { wakeSpotify(id); return; }
     setPlayingUI(false, 'Kunde inte spela');
     toast(await explainError(e), true, 9000);
@@ -489,6 +512,26 @@ async function resume() {
     setPlayingUI(true);
   } catch (e) { toast(friendlyError(e), true); }
 }
+/* Flytta låten till en annan enhet mitt i spelet. */
+async function changeDevice() {
+  const id = currentTrack;
+  if (!id) { toast('Skanna ett kort först.'); return; }
+  try {
+    const devices = await listDevices();
+    const chosen = await askDevice(devices, { changing: true });
+    if (!chosen || currentTrack !== id) return;
+    rememberDevice(chosen, devices);
+    if (chosen === WAKE) {
+      playRun++;
+      if (playing) await pause(); // tyst på den gamla enheten medan telefonen väcks
+      wakeSpotify(id);
+      return;
+    }
+    const st = await api('GET', '/me/player').catch(() => null);
+    await startSong(id, st?.progress_ms ?? 0);
+  } catch (e) { toast(await explainError(e), true, 9000); }
+}
+
 async function stopSong() {
   clearInterval(tickTimer);
   if (playing) await pause();
@@ -500,6 +543,7 @@ async function stopSong() {
 $('#btn-toggle').addEventListener('click', () => (playing ? pause() : resume()));
 $('#btn-restart').addEventListener('click', () => (currentTrack ? startSong(currentTrack) : null));
 $('#volume').addEventListener('input', (e) => setVolume(e.target.value));
+$('#btn-change-device').addEventListener('click', changeDevice);
 $('#btn-stop').addEventListener('click', stopSong);
 $('#btn-next').addEventListener('click', async () => { if (playing) await pause(); startScan(); });
 $('#btn-playing-home').addEventListener('click', async () => { await stopSong(); show('home'); });
@@ -715,6 +759,7 @@ $('#btn-copy-uri').addEventListener('click', () => copyText(redirectUri()));
 $('#btn-devices').addEventListener('click', refreshDevices);
 $('#device-select').addEventListener('change', (e) => {
   if (e.target.value) localStorage.setItem(LS.device, e.target.value); else localStorage.removeItem(LS.device);
+  forcedDevice = null; preferPhone = false; sessionDevice = null; // inställningen gäller nu
 });
 $('#autostop').addEventListener('change', (e) => localStorage.setItem(LS.autostop, e.target.value));
 $('#random-start').addEventListener('change', (e) => localStorage.setItem(LS.randomStart, e.target.checked ? '1' : '0'));
